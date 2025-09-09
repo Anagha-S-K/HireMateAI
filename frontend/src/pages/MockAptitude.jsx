@@ -20,6 +20,7 @@ function MockAptitude() {
 }, []);
 
 
+
   const handleSubmit = async () => {
     const res = await axios.post('http://localhost:5000/check_aptitude', { answers });
     setScore(res.data.score);
