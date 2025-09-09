@@ -9,8 +9,8 @@ app = Flask(__name__)
 CORS(app)  # Allow frontend to call backend
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-API_KEY = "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"  # Get from openrouter.ai
-MODEL = "meta-llama/llama-3.3-70b-instruct:free"  # Back to original model
+API_KEY = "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"  # Get from openrouter.ai
+MODEL = "deepseek/deepseek-chat-v3.1:free"  # Back to original model
 
 def call_ai(prompt):
     headers = {
@@ -51,7 +51,7 @@ def match_jd():
 @app.route('/generate_aptitude', methods=['GET'])
 def generate_aptitude():
     prompt = """
-    Generate exactly 5 MCQ aptitude questions from big MNCs (e.g., Google, Amazon). 
+    Generate exactly 10 MCQ aptitude questions from big MNCs (e.g., Google, Amazon, Flipkart, Microsoft, Facebook, Apple, Cognizant, TCS, Infosys, ). 
     Output ONLY a valid JSON array of objects, nothing else. 
     Each object must have: "question" (string), "options" (array of 4 strings), "answer" (string, e.g., "A").
     Example format: [{"question": "Example?", "options": ["A", "B", "C", "D"], "answer": "A"}]
@@ -77,15 +77,17 @@ def generate_interview_questions():
     type_ = data['type']
     role = data.get('role', '')
     if type_ == 'personality':
-        prompt = "Generate 10-15 common personality-based interview questions."
+        prompt = "Generate 1 common personality-based interview questions.Give different questions each time the program runs.No additional text, explanations, or markdown."
     else:
-        prompt = f"Generate 10 technical interview questions for {role} role."
-        questions = call_ai(prompt)
-        return jsonify({'questions': questions.split('\n')}) # Simple split for list
+        prompt = f"Generate 1 technical interview questions for {role} role.No additional text, explanations, or markdown."
+    questions = call_ai(prompt)  # Always call_ai() and assign the result
+    return jsonify({'questions': questions.split('\n')})
+
+    
 @app.route('/analyze_interview', methods=['POST'])
 def analyze_interview():
     data = request.json
-    prompt = f"Analyze this spoken answer: {data['answer']}. Give feedback on confidence, filler words, and improvements."
+    prompt = f"Analyze this spoken answer: {data['answer']}. Give feedback on confidence, filler words, and improvements.No additional text, explanations, or markdown"
     feedback = call_ai(prompt)
     return jsonify({'feedback': feedback})
 
