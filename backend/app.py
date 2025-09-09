@@ -10,7 +10,7 @@ CORS(app)  # Allow frontend to call backend
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 API_KEY = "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"  # Get from openrouter.ai
-MODEL = "meta-llama/llama-3.3-70b-instruct:free"  # Free model
+MODEL = "meta-llama/llama-3.3-70b-instruct:free"  # Back to original model
 
 def call_ai(prompt):
     headers = {
@@ -21,10 +21,18 @@ def call_ai(prompt):
         "model": MODEL,
         "messages": [{"role": "user", "content": prompt}]
     }
-    response = requests.post(OPENROUTER_API_URL, headers=headers, json=data)
-    if response.status_code == 200:
-        return response.json()['choices'][0]['message']['content']
-    return "Error: Could not generate response."
+    try:
+        response = requests.post(OPENROUTER_API_URL, headers=headers, json=data)
+        if response.status_code == 200:
+            return response.json()['choices'][0]['message']['content']
+        else:
+            error_data = response.json() if response.headers.get('content-type', '').startswith('application/json') else {}
+            error_msg = error_data.get('error', {}).get('message', f'HTTP {response.status_code}')
+            print(f"API Error: {error_msg}")
+            return f"Error: {error_msg}"
+    except Exception as e:
+        print(f"Request failed: {str(e)}")
+        return f"Error: Request failed - {str(e)}"
 
 @app.route('/enhance_resume', methods=['POST'])
 def enhance_resume():
