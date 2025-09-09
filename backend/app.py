@@ -68,33 +68,12 @@ def generate_interview_questions():
     data = request.json
     type_ = data['type']
     role = data.get('role', '')
-    
     if type_ == 'personality':
-        prompt = """Generate exactly 10 personality-based interview questions. 
-        Output ONLY a numbered list with one question per line.
-        Example format:
-        1. Tell me about yourself.
-        2. What are your strengths?
-        No additional text or explanations."""
+        prompt = "Generate 10-15 common personality-based interview questions."
     else:
-        prompt = f"""Generate exactly 10 technical interview questions for {role} role.
-        Output ONLY a numbered list with one question per line.
-        Example format:
-        1. Explain the concept of...
-        2. How would you implement...
-        No additional text or explanations."""
-    
-    ai_response = call_ai(prompt)
-    print("Raw AI response:", ai_response)  # Debug log
-    
-    # Clean and split the response
-    questions = [q.strip() for q in ai_response.split('\n') if q.strip() and len(q.strip()) > 5]
-    # Remove numbering if present
-    questions = [q.split('. ', 1)[-1] if '. ' in q else q for q in questions]
-    
-    return jsonify({'questions': questions})
-
-
+        prompt = f"Generate 10 technical interview questions for {role} role."
+        questions = call_ai(prompt)
+        return jsonify({'questions': questions.split('\n')}) # Simple split for list
 @app.route('/analyze_interview', methods=['POST'])
 def analyze_interview():
     data = request.json
