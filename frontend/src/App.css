@@ -1,3 +1,11 @@
+body, #root {
+  background: #004aad;
+  color: #c1ff72;
+  font-family: 'Montserrat', Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+}
+
 #root {
   max-width: 1280px;
   margin: 0 auto;

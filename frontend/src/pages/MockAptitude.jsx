@@ -7,10 +7,18 @@ function MockAptitude() {
   const [score, setScore] = useState('');
 
   useEffect(() => {
-    axios.get('http://localhost:5000/generate_aptitude').then(res => {
-      setQuestions(JSON.parse(res.data.questions));  // Assume JSON format
-    });
-  }, []);
+  axios.get('http://localhost:5000/generate_aptitude')
+    .then(res => {
+      console.log('Raw questions string:', res.data.questions);  // Check this in console
+      try {
+        setQuestions(JSON.parse(res.data.questions));
+      } catch (parseError) {
+        console.error('JSON parse error:', parseError);
+      }
+    })
+    .catch(error => console.error('Fetch error:', error));
+}, []);
+
 
   const handleSubmit = async () => {
     const res = await axios.post('http://localhost:5000/check_aptitude', { answers });
@@ -18,17 +26,29 @@ function MockAptitude() {
   };
 
   return (
-    <div>
-      {questions.map((q, i) => (
-        <div key={i}>
-          <p>{q.question}</p>
-          {/* Render options as radio/checkbox */}
-        </div>
-      ))}
-      <button onClick={handleSubmit}>Submit Test</button>
-      <p>Score: {score}</p>
-    </div>
-  );
+  <div>
+    {questions.map((q, i) => (
+      <div key={i}>
+        <p>{q.question}</p>
+        {q.options && q.options.map((option, j) => (
+          <label key={j} style={{display: 'block'}}>
+            <input
+              type="radio"
+              name={`question-${i}`} // ensures only one can be selected per question
+              value={option}
+              checked={answers[i] === option}
+              onChange={() =>
+                setAnswers(prev => ({ ...prev, [i]: option }))
+              }
+            />
+            {option}
+          </label>
+        ))}
+      </div>
+    ))}
+    <button onClick={handleSubmit}>Submit Test</button>
+    <p>Score: {score}</p>
+  </div>
+);
 }
-
 export default MockAptitude;

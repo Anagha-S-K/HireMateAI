@@ -36,10 +36,20 @@ function MockInterview() {
         <option value="technical">Job Role</option>
       </select>
       {type === 'technical' && (
-        <select onChange={(e) => setRole(e.target.value)}>
-          <option>Software Engg</option>
-          {/* Add all roles */}
-        </select>
+  <select onChange={(e) => setRole(e.target.value)} value={role}>
+    <option value="">Select Role</option>
+    <option value="Software Engineer">Software Engineer</option>
+    <option value="Data Scientist">Data Scientist</option>
+    <option value="Product Manager">Product Manager</option>
+    <option value="DevOps Engineer">DevOps Engineer</option>
+    <option value="Frontend Developer">Frontend Developer</option>
+    <option value="Backend Developer">Backend Developer</option>
+    <option value="Full Stack Developer">Full Stack Developer</option>
+    <option value="Machine Learning Engineer">Machine Learning Engineer</option>
+    <option value="Business Analyst">Business Analyst</option>
+    <option value="Marketing Manager">Marketing Manager</option>
+  </select>
+
       )}
       <p>Question: {questions[currentQuestion]}</p>
       <button onClick={startListening}>Speak Answer</button>

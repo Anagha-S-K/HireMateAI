@@ -42,15 +42,24 @@ def match_jd():
 
 @app.route('/generate_aptitude', methods=['GET'])
 def generate_aptitude():
-    prompt = "Generate 30 MCQ aptitude questions from big MNCs (e.g., Google, Amazon). Format as JSON array with question, options, answer."
+    prompt = """
+    Generate exactly 5 MCQ aptitude questions from big MNCs (e.g., Google, Amazon). 
+    Output ONLY a valid JSON array of objects, nothing else. 
+    Each object must have: "question" (string), "options" (array of 4 strings), "answer" (string, e.g., "A").
+    Example format: [{"question": "Example?", "options": ["A", "B", "C", "D"], "answer": "A"}]
+    No additional text, explanations, or markdown.
+    """
     questions = call_ai(prompt)
-    return jsonify({'questions': questions})  # Parse as JSON in frontend
+    # Log for debugging
+    print("Raw AI response:", questions)
+    return jsonify({'questions': questions})
+
 
 @app.route('/check_aptitude', methods=['POST'])
 def check_aptitude():
     data = request.json
     # AI evaluates answers; in reality, you'd compare to correct answers
-    prompt = f"Score these aptitude answers: {data['answers']}. Give score out of 30 and feedback."
+    prompt = f"Score these aptitude answers: {data['answers']}. Give score out of 5 and feedback."
     score = call_ai(prompt)
     return jsonify({'score': score})
 
@@ -59,12 +68,32 @@ def generate_interview_questions():
     data = request.json
     type_ = data['type']
     role = data.get('role', '')
+    
     if type_ == 'personality':
-        prompt = "Generate 10-15 common personality-based interview questions."
+        prompt = """Generate exactly 10 personality-based interview questions. 
+        Output ONLY a numbered list with one question per line.
+        Example format:
+        1. Tell me about yourself.
+        2. What are your strengths?
+        No additional text or explanations."""
     else:
-        prompt = f"Generate 10 technical interview questions for {role} role."
-    questions = call_ai(prompt)
-    return jsonify({'questions': questions.split('\n')})  # Simple split for list
+        prompt = f"""Generate exactly 10 technical interview questions for {role} role.
+        Output ONLY a numbered list with one question per line.
+        Example format:
+        1. Explain the concept of...
+        2. How would you implement...
+        No additional text or explanations."""
+    
+    ai_response = call_ai(prompt)
+    print("Raw AI response:", ai_response)  # Debug log
+    
+    # Clean and split the response
+    questions = [q.strip() for q in ai_response.split('\n') if q.strip() and len(q.strip()) > 5]
+    # Remove numbering if present
+    questions = [q.split('. ', 1)[-1] if '. ' in q else q for q in questions]
+    
+    return jsonify({'questions': questions})
+
 
 @app.route('/analyze_interview', methods=['POST'])
 def analyze_interview():
