@@ -20,8 +20,31 @@ export default function Home() {
       </button>
       <div className="home-center">
         <div className="home-title">
-          HireMate <span className="ai">AI</span>
-        </div>
+  {/* The text below is now in the SVG, so you can remove old spans/text */}
+  <svg
+    width="900"
+    height="180"
+    viewBox="0 0 900 180"
+    aria-label="HireMate AI curved text"
+    role="img"
+  >
+    <defs>
+      <path id="arc" d="M60,160 Q450,0 840,160" />
+    </defs>
+    <text
+      fontFamily="'Montserrat', Arial, sans-serif"
+      fontWeight="800"
+      fontSize="105"
+      fill="#c1ff72"
+      letterSpacing="0.04em"
+    >
+      <textPath href="#arc" startOffset="0%">
+        HireMate AI
+      </textPath>
+    </text>
+  </svg>
+</div>
+
         <div className="home-tag">Match better, speak smarter, get hired</div>
         <button
           className="getstarted-btn"
