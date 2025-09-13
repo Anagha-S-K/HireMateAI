@@ -9,7 +9,7 @@ app = Flask(__name__)
 CORS(app)  # Allow frontend to call backend
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-API_KEY = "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"  # Get from openrouter.ai
+API_KEY = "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"  # Get from openrouter.ai
 MODEL = "deepseek/deepseek-chat-v3.1:free"  # Back to original model
 
 def call_ai(prompt):
@@ -44,14 +44,38 @@ def enhance_resume():
 @app.route('/match_jd', methods=['POST'])
 def match_jd():
     data = request.json
-    prompt = f"Analyze resume: {data['resume']} against JD: {data['jd']}. Give match percentage and tips to improve."
+    prompt = (
+        "You are a professional job matching assistant with expertise in resume evaluation.\n"
+        "Step 1: Check if the 'resume' text is a valid professional resume document. "
+        "If not, respond that it's invalid and assign a 0% match score.\n"
+        "Step 2: If valid, analyze the RESUME and JOB DESCRIPTION (JD) below:\n"
+        f"Resume:\n\"\"\"\n{data['resume']}\n\"\"\"\n"
+        f"Job Description:\n\"\"\"\n{data['jd']}\n\"\"\"\n"
+        "Step 3: Provide a match score (0-100%) based on relevant skills, experience, and job titles matching.\n"
+        "Step 4: Assign a descriptive label:\n"
+        "- 90-100%: Perfect Match\n"
+        "- 80-89%: Good Match\n"
+        "- 60-79%: Decent Match\n"
+        "- 50-59%: Needs Improvement\n"
+        "- Below 50%: Poor Match\n"
+        "Step 5: Give 5-8 specific, actionable points on how the candidate can improve the resume to better fit the JD, focusing on relevance. and let the candidate know if they are a good match for the role or not. Give the feedback in detail. Mention the candidate's strengths and weaknesses.And suggest the field/role they should try for\n"
+        "Step 6: Output ONLY this JSON format:\n"
+    "{\n"
+    "  \"valid_resume\": true/false,\n"
+    "  \"score\": integer (0-100),\n"
+    "  \"label\": string,\n"
+    "  \"feedback\": array of strings\n"
+    "}\n"
+    )
     result = call_ai(prompt)
     return jsonify({'result': result})
+
+
 
 @app.route('/generate_aptitude', methods=['GET'])
 def generate_aptitude():
     prompt = """
-    Generate exactly 10 MCQ aptitude questions from big MNCs (e.g., Google, Amazon, Flipkart, Microsoft, Facebook, Apple, Cognizant, TCS, Infosys, ). 
+    Generate exactly 10 MCQ aptitude questions that include fields like Quantitative Aptitude, Logical Reasoning, Verbal Reasoning, Spatial Aptitude, Non Verbal Reasoning from big MNCs (e.g., Google, Amazon, Flipkart, Microsoft, Facebook, Apple, Cognizant, TCS, Infosys, ) only no other topics 
     Output ONLY a valid JSON array of objects, nothing else. 
     Each object must have: "question" (string), "options" (array of 4 strings), "answer" (string, e.g., "A").
     Example format: [{"question": "Example?", "options": ["A", "B", "C", "D"], "answer": "A"}]
@@ -67,7 +91,7 @@ def generate_aptitude():
 def check_aptitude():
     data = request.json
     # AI evaluates answers; in reality, you'd compare to correct answers
-    prompt = f"Score these aptitude answers: {data['answers']}. Give score out of 5 and feedback."
+    prompt = f"Score these aptitude answers: {data['answers']}. Give score out of 10 and feedback on how to improve. Each correct answer carries 1 mark and each wrong answer carries 0 marks. No additional text, explanations, or markdown."
     score = call_ai(prompt)
     return jsonify({'score': score})
 
@@ -77,9 +101,20 @@ def generate_interview_questions():
     type_ = data['type']
     role = data.get('role', '')
     if type_ == 'personality':
-        prompt = "Generate 1 common personality-based interview questions.Give different questions each time the program runs.No additional text, explanations, or markdown."
+        prompt = f"""
+        Generate exactly 1 diverse personality-based interview questions for freshers which not much experience. Give different question each time.
+        Focus on behavioral, situational, and cultural fit questions relevant to MNCs like Google, Amazon, or TCS.
+        Ensure questions are realistic, varied in difficulty, and different each time. Base them on common MNC interview patterns.
+        Output ONLY a valid JSON array of strings (the questions), nothing else. No additional text, explanations, or markdown.
+        Example: "Question 1", "Question 2", ..., "Question 5"
+        """
     else:
-        prompt = f"Generate 1 technical interview questions for {role} role.No additional text, explanations, or markdown."
+        prompt = f"""
+        Generate exactly 1 technical interview questions for the {role} role, tailored for engineering students with backgrounds in AI/ML, software development, and projects like API integrations or web apps.
+        Include a mix of coding, algorithms, system design, and problem-solving relevant to MNCs like Google, Amazon, or TCS.
+        Ensure questions are accurate, varied in difficulty (easy to medium), and different each time. Base them on real interview patterns (e.g., leetcode-style for coding).
+        Output ONLY a valid JSON array of strings (the questions), nothing else. No additional text, explanations, or markdown.
+        Example: ["Question 1", "Question 2", ..., "Question 5"]"""
     questions = call_ai(prompt)  # Always call_ai() and assign the result
     return jsonify({'questions': questions.split('\n')})
 
@@ -87,7 +122,21 @@ def generate_interview_questions():
 @app.route('/analyze_interview', methods=['POST'])
 def analyze_interview():
     data = request.json
-    prompt = f"Analyze this spoken answer: {data['answer']}. Give feedback on confidence, filler words, and improvements.No additional text, explanations, or markdown"
+    prompt = f"""You are an expert interview coach for engineering students preparing for tech roles.
+    Analyze this spoken answer {data['answer']} to the interview question.
+    Step 1: Understand the content - assess accuracy, relevance to the question, and depth (e.g., for technical: correctness of concepts; for personality: specific examples).
+    Step 2: Evaluate delivery - score confidence (1-10), note filler words (e.g., 'um', 'like'), pacing, and clarity.
+    Step 3: Provide 3-5 specific suggestions on speaking confidently (e.g., use power poses, practice pauses, structure with STAR method for behavioral answers).
+    Step 4: Give 2-3 example strong answers for this exact question, tailored for an engineering student (e.g., referencing AI projects or coding experience).
+    Output ONLY this JSON structure, nothing else:
+    {{
+      "content_analysis": "Detailed paragraph on content strengths/weaknesses",
+      "delivery_score": {{"confidence": integer (1-10), "filler_words": "List or count", "clarity": "Brief assessment"}},
+      "confidence_suggestions": ["Suggestion 1", "Suggestion 2", ...],
+      "example_answers": ["Example 1", "Example 2", ...]
+    }}
+    No additional text, explanations, or markdown.
+    """
     feedback = call_ai(prompt)
     return jsonify({'feedback': feedback})
 

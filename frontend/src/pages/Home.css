@@ -2,13 +2,24 @@
   min-height: 100vh;
   width: 100vw;
   background: #004aad;
-  font-family: 'Montserrat', Arial, sans-serif;
   position: relative;
   overflow-x: hidden;
-  /* Prevents scrollbars from appearing */
+}
+.home-title {
+  font-family: 'Montserrat', 'Arial', sans-serif;
+  font-weight: 1000;
+  font-size: 110px; /* Use your preferred size */
+  color: #c1ff72;
+  margin-bottom: 0.6rem;
+  text-align: center;
+  text-shadow: 0 8px 6px rgba(0, 53, 140, 0.85); /* deep blue shadow */
+  white-space: nowrap; /* prevent line break */
 }
 
+
 .about-btn {
+  font-family: Courier New;
+
   position: absolute;
   top: 2.2rem;
   right: 3.5rem;
@@ -32,89 +43,87 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  /* Ensures no horizontal scrollbar */
   width: 100vw;
   overflow-x: hidden;
 }
 
 .home-title {
-  font-family: 'Montserrat', Arial, sans-serif;
-  font-weight: 800;
-  color: #c1ff72;
-  margin-bottom: 0.6rem;
-  text-align: center;
   position: relative;
-  height: 180px;  /* Match SVG height */
-  width: 900px;   /* Match SVG width */
+  width: 700px;
+  height: 140px;
+  margin: 0 auto 0.6rem auto;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
 }
+
 .home-title svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 900px;
-  height: 180px;
+  width: 700px;
+  height: 140px;
+  display: block;
   pointer-events: none;
 }
 
-.ai {
-  letter-spacing: 0em;
-}
-
 .home-tag {
-  font-size: 1.2rem; /* Smaller as per your instruction */
+  font-size: 22.7px;
   color: #ff99d8;
   margin-bottom: 2.5rem;
-  font-family: 'Montserrat', Arial, sans-serif;
+  font-family: Courier New;
+
   font-weight: 500;
   text-align: center;
 }
 
 .getstarted-btn {
+  font-family: Courier New;
+
   font-size: 1.35rem;
   font-weight: 700;
-  border: none;
+  border: 2.2px solid #c1ff72;
   border-radius: 2rem;
   background: #c1ff72;
-  color: #004aad;
+  color: #004aad; /* Pink text */
   padding: 0.55em 2.6em;
   margin: 1.5rem 0 0 0;
   cursor: pointer;
-  transition: background 0.22s, color 0.22s, border 0.22s;
-  box-shadow: none;
+  transition: background 0.22s, color 0.22s, border-color 0.22s, box-shadow 0.2s;
+  box-shadow: 0 0 6px 2px #00389024;
   outline: none;
-  /* Font for button text */
-  font-family: 'Montserrat', Arial, sans-serif;
 }
-
 .getstarted-btn:hover,
 .getstarted-btn:focus {
-  background: #004aad;
-  color: #c1ff72;
-  border: 2.5px solid #c1ff72;
+  background: transparent;
+  border: 2.2px solid #c1ff72;
+  border-radius: 2rem;
+  color: #ff99d8;
+  
+  box-shadow: 0 0 10px 3px #004aad60;
 }
 
-/* Responsive font sizes for mobile */
-@media (max-width: 750px) {
+@media (max-width: 900px) {
   .home-title {
-    font-size: 3.2rem;
+    width: 90vw;
+    height: 18vw;
   }
-  .home-tag {
-    font-size: 0.95rem;
-  }
-  .getstarted-btn {
-    font-size: 1.12rem;
-    padding: 0.55em 1.5em;
-  }
-  .about-btn {
-    top: 1rem;
-    right: 1.2rem;
-    font-size: 1.05rem;
+  .home-title svg {
+    width: 90vw;
+    height: 18vw;
   }
 }
+@media (max-width: 600px) {
+  .home-tag {
+    font-size: 15px;
+  }
+}
+
+/* Prevent horizontal scroll at any size */
+html,
+body {
+  overflow-x: hidden !important;
+}
 .about-section {
+  font-family: Courier New;
+
   margin-top: 20rem;
   padding-top: 1rem;
   padding-bottom: 5rem;
@@ -123,6 +132,8 @@
   margin-right: auto;
 }
 .about-section h2 {
+  font-family: Courier New;
+
   font-size: 2.1rem;
   color: #c1ff72;
   margin-bottom: 1.2rem;
