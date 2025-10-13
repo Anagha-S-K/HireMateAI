@@ -7,9 +7,9 @@
 }
 .select-header {
   padding: 2.5rem 3rem 0.5rem;
-  font-family: 'Montserrat', 'Arial', sans-serif;
-  font-size: 2.6rem;
-  font-weight: 800;
+  font: ultra-condensed small-caps -1em "Fira Sans", sans-serif;
+  font-size: 1.3rem;
+  font-weight: 300;
   color: #c1ff72;
 }
 .options-list {
@@ -24,7 +24,7 @@
   color: #004aad;
   border: none;
   border-radius: 2rem;
-  padding: 1.3rem 4rem;
+  padding: 1rem 3rem;
   margin: 0.6rem 0;
   font-size: 1.3rem;
   font-weight: 600;

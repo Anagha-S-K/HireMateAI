@@ -20,8 +20,7 @@ export default function Home() {
       </button>
       <div className="home-center">
         <div className="home-title">
-         
-  HireMate AI
+          HIREMATE AI
 </div>
 
 
@@ -41,20 +40,7 @@ export default function Home() {
           giving smart, AI-powered feedback—all in one portal.
         </div>
       </div>
-      <div className="features-grid">
-        <Link to="/create-resume" className="feature-link bg-blue-500 text-white">
-          Create a Resume
-        </Link>
-        <Link to="/jd-matching" className="feature-link bg-green-500 text-white">
-          Job Description Matching
-        </Link>
-        <Link to="/mock-aptitude" className="feature-link bg-yellow-500 text-white">
-          Mock Aptitude
-        </Link>
-        <Link to="/mock-interview" className="feature-link bg-red-500 text-white">
-          Mock Interview
-        </Link>
-      </div>
+      
     </div>
   );
 }

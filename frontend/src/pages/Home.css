@@ -6,9 +6,9 @@
   overflow-x: hidden;
 }
 .home-title {
-  font-family: 'Montserrat', 'Arial', sans-serif;
+  font: ultra-condensed small-caps 1.2em "Fira Sans", sans-serif;
   font-weight: 1000;
-  font-size: 110px; /* Use your preferred size */
+  font-size: 80px; /* Use your preferred size */
   color: #c1ff72;
   margin-bottom: 0.6rem;
   text-align: center;
@@ -28,7 +28,7 @@
   font-size: 1.25rem;
   color: #ff99d8;
   cursor: pointer;
-  font-weight: 500;
+  font-weight: 100;
   letter-spacing: 0.01em;
   transition: color 0.18s;
 }
@@ -65,12 +65,12 @@
 }
 
 .home-tag {
-  font-size: 22.7px;
+  font-size: 19px;
   color: #ff99d8;
-  margin-bottom: 2.5rem;
+  margin-top: -1rem;
+  margin-bottom: 1rem;
   font-family: Courier New;
-
-  font-weight: 500;
+  font-weight: 300;
   text-align: center;
 }
 
@@ -78,13 +78,13 @@
   font-family: Courier New;
 
   font-size: 1.35rem;
-  font-weight: 700;
-  border: 2.2px solid #c1ff72;
-  border-radius: 2rem;
+  font-weight: 900;
+  border: 2px solid #c1ff72;
+  border-radius: 1.5rem;
   background: #c1ff72;
   color: #004aad; /* Pink text */
-  padding: 0.55em 2.6em;
-  margin: 1.5rem 0 0 0;
+  padding: 0.55em 1.5em;
+  margin: 1.8rem 0 0 0;
   cursor: pointer;
   transition: background 0.22s, color 0.22s, border-color 0.22s, box-shadow 0.2s;
   box-shadow: 0 0 6px 2px #00389024;

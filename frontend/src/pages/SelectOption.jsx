@@ -7,7 +7,7 @@ export default function SelectOption() {
   return (
     <div className="select-bg">
       <div className="select-header">
-        HireMate <span className="ai">AI</span>
+        HIREMATE AI
       </div>
       <div className="options-list">
         <button onClick={() => navigate('/create-resume')}>Create a Resume</button>
