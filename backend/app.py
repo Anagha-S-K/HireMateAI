@@ -10,7 +10,7 @@ CORS(app)  # Allow frontend to call backend
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
 API_KEY = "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"  # Get from openrouter.ai
-MODEL = "deepseek/deepseek-chat-v3.1:free"  # Back to original model
+MODEL = "tngtech/deepseek-r1t2-chimera:free"  # Back to original model
 
 def call_ai(prompt):
     headers = {
@@ -91,7 +91,7 @@ def generate_aptitude():
 def check_aptitude():
     data = request.json
     # AI evaluates answers; in reality, you'd compare to correct answers
-    prompt = f"Score these aptitude answers: {data['answers']}. Give score out of 10 and feedback on how to improve. Each correct answer carries 1 mark and each wrong answer carries 0 marks. No additional text, explanations, or markdown."
+    prompt = f"Score these aptitude answers: {data['answers']}. Give score out of 10 and feedback on how to improve. Each correct answer carries 1 mark and each wrong answer carries 0 marks. Also mention which question was right and which question was wrong and mention if any question not attempted. No additional text, explanations, or markdown."
     score = call_ai(prompt)
     return jsonify({'score': score})
 
@@ -100,45 +100,190 @@ def generate_interview_questions():
     data = request.json
     type_ = data['type']
     role = data.get('role', '')
-    if type_ == 'personality':
+    count = data.get('count', 1)  # Default to 1 question
+    
+    # Handle different interview types
+    if type_ == 'Technical':
+        if not role:
+            return jsonify({'error': 'Role is required for technical interviews'}), 400
+        
         prompt = f"""
-        Generate exactly 1 diverse personality-based interview questions for freshers which not much experience. Give different question each time.
-        Focus on behavioral, situational, and cultural fit questions relevant to MNCs like Google, Amazon, or TCS.
-        Ensure questions are realistic, varied in difficulty, and different each time. Base them on common MNC interview patterns.
-        Output ONLY a valid JSON array of strings (the questions), nothing else. No additional text, explanations, or markdown.
-        Example: "Question 1", "Question 2", ..., "Question 5"
+        Generate exactly {count} technical interview question(s) for the {role} role, designed for FRESHERS with limited professional experience.
+        
+        CRITICAL RULES - FOLLOW STRICTLY:
+        1. Ask CONCEPTUAL questions that test UNDERSTANDING, NOT coding challenges
+        2. DO NOT ask candidates to "write a function", "implement code", "write a program", or "code a solution"
+        3. Questions must be answerable through VERBAL EXPLANATION only
+        4. Use question starters like: "What is...", "Explain...", "What's the difference between...", "How does... work?", "Why do we use..."
+        5. Keep questions SHORT - maximum 1-2 sentences
+        6. Difficulty level: EASY - test basic fundamentals only
+        7. Topics: fundamental programming concepts, basic data structures, simple system design, technology basics, tools and frameworks
+        
+        GOOD QUESTION EXAMPLES (Use these as reference):
+        - "What is the difference between a stack and a queue?"
+        - "Can you explain what an API is and why it's useful?"
+        - "What is object-oriented programming?"
+        - "Explain the difference between SQL and NoSQL databases"
+        - "What is Git and why is version control important?"
+        - "How does HTTP protocol work?"
+        - "What is the purpose of an index in a database?"
+        - "Explain what RESTful API means"
+        - "What's the difference between frontend and backend development?"
+        - "What is a variable and why do we use them in programming?"
+        
+        BAD QUESTION EXAMPLES (NEVER generate these):
+        - "Write a Python function to find duplicates in a list"
+        - "Implement a binary search algorithm"
+        - "Code a solution to reverse a linked list"
+        - "Write a program that sorts an array"
+        - "Implement a function to detect cycles in a graph"
+        
+        Context: Candidate background includes {role}, AI/ML projects, web development, API integrations, and academic projects.
+        Target companies: MNCs like Google, Amazon, TCS, Infosys, Wipro.
+        
+        Output ONLY a valid JSON array of question strings. No markdown, no code blocks, no additional text.
+        Format: ["Question 1"]
         """
-    else:
+    
+    elif type_ == 'Behavioral':
         prompt = f"""
-        Generate exactly 1 technical interview questions for the {role} role, tailored for engineering students with backgrounds in AI/ML, software development, and projects like API integrations or web apps.
-        Include a mix of coding, algorithms, system design, and problem-solving relevant to MNCs like Google, Amazon, or TCS.
-        Ensure questions are accurate, varied in difficulty (easy to medium), and different each time. Base them on real interview patterns (e.g., leetcode-style for coding).
-        Output ONLY a valid JSON array of strings (the questions), nothing else. No additional text, explanations, or markdown.
-        Example: ["Question 1", "Question 2", ..., "Question 5"]"""
-    questions = call_ai(prompt)  # Always call_ai() and assign the result
-    return jsonify({'questions': questions.split('\n')})
+        Generate exactly {count} behavioral interview question(s) for FRESHERS with limited work experience.
+        
+        FOCUS AREAS:
+        - Academic projects and group assignments
+        - Team collaboration in college projects
+        - Internship experiences (if applicable)
+        - Problem-solving during projects
+        - Learning new technologies for assignments
+        - Handling challenges in team settings
+        - Time management with multiple deadlines
+        - Leadership in student activities
+        
+        QUESTION STYLE:
+        - Keep SHORT (1-2 sentences maximum)
+        - Use "Tell me about a time...", "Describe a situation...", "How did you handle..."
+        - Make questions answerable based on student/academic experiences
+        - Avoid requiring years of professional work experience
+        
+        GOOD EXAMPLES:
+        - "Tell me about a time when you faced a challenge in a team project. How did you handle it?"
+        - "Describe a situation where you had to learn a new technology quickly for a project"
+        - "Have you ever disagreed with a teammate during a project? How did you resolve it?"
+        - "Tell me about a project that didn't go as planned. What did you learn?"
+        - "Describe a time when you had to manage multiple deadlines"
+        - "How do you handle constructive criticism?"
+        
+        Target companies: MNCs like Google, Amazon, TCS.
+        
+        Output ONLY a valid JSON array of question strings. No markdown, no explanations.
+        Format: ["Question 1"]
+        """
+    
+    elif type_ == 'HR':
+        prompt = f"""
+        Generate exactly {count} HR interview question(s) for FRESHERS and entry-level candidates.
+        
+        FOCUS AREAS:
+        - Career aspirations and goals
+        - Motivation for choosing this field
+        - Understanding of the role
+        - Strengths and areas for growth
+        - Company interest and cultural fit
+        - Work style and preferences
+        - Future plans and learning goals
+        
+        QUESTION STYLE:
+        - Keep SHORT (1 sentence)
+        - Friendly and conversational tone
+        - Suitable for candidates with minimal work experience
+        - Focus on attitude, motivation, and potential
+        
+        GOOD EXAMPLES:
+        - "Why did you choose to pursue a career in software development?"
+        - "What interests you most about this role?"
+        - "Where do you see yourself in 3 years?"
+        - "What are your greatest strengths as a team member?"
+        - "Why do you want to work for our company?"
+        - "How do you stay updated with new technologies?"
+        - "What motivates you to perform your best?"
+        - "Tell me about yourself and your background"
+        
+        Target companies: MNCs like Google, Amazon, TCS.
+        
+        Output ONLY a valid JSON array of question strings. No markdown, no explanations.
+        Format: ["Question 1"]
+        """
+    
+    else:
+        return jsonify({'error': 'Invalid interview type'}), 400
+    
+    # Call AI to generate questions
+    questions = call_ai(prompt)
+    
+    # Clean up the response - remove markdown code blocks if present
+    questions = questions.replace('``````', '').strip()
+    
+    # Try to parse as JSON first
+    try:
+        import json
+        questions_list = json.loads(questions)
+        if isinstance(questions_list, list):
+            return jsonify({'questions': questions_list})
+    except Exception as e:
+        print(f"JSON parsing error: {e}")
+        pass
+    
+    # Fallback: split by newline and clean up
+    questions_list = [q.strip() for q in questions.split('\n') if q.strip()]
+    return jsonify({'questions': questions_list})
 
     
 @app.route('/analyze_interview', methods=['POST'])
 def analyze_interview():
     data = request.json
-    prompt = f"""You are an expert interview coach for engineering students preparing for tech roles.
-    Analyze this spoken answer {data['answer']} to the interview question.
-    Step 1: Understand the content - assess accuracy, relevance to the question, and depth (e.g., for technical: correctness of concepts; for personality: specific examples).
-    Step 2: Evaluate delivery - score confidence (1-10), note filler words (e.g., 'um', 'like'), pacing, and clarity.
-    Step 3: Provide 3-5 specific suggestions on speaking confidently (e.g., use power poses, practice pauses, structure with STAR method for behavioral answers).
-    Step 4: Give 2-3 example strong answers for this exact question, tailored for an engineering student (e.g., referencing AI projects or coding experience).
-    Output ONLY this JSON structure, nothing else:
+    answer = data['answer']
+    question = data['question']
+    type_ = data.get('type', '')
+    role = data.get('role', '')
+    
+    prompt = f"""
+    Analyze this interview answer and provide structured feedback in PURE JSON format (no markdown, no code blocks).
+    
+    Question: {question}
+    Answer: {answer}
+    Interview Type: {type_}
+    Role: {role}
+    
+    Provide feedback in this EXACT JSON structure:
     {{
-      "content_analysis": "Detailed paragraph on content strengths/weaknesses",
-      "delivery_score": {{"confidence": integer (1-10), "filler_words": "List or count", "clarity": "Brief assessment"}},
-      "confidence_suggestions": ["Suggestion 1", "Suggestion 2", ...],
-      "example_answers": ["Example 1", "Example 2", ...]
+      "content_analysis": "Brief analysis of the answer quality and relevance (2-3 sentences)",
+      "delivery_score": {{
+        "confidence": 7,
+        "filler_words": "minimal/moderate/excessive",
+        "clarity": "Brief clarity assessment"
+      }},
+      "confidence_suggestions": [
+        "Practical tip 1",
+        "Practical tip 2",
+        "Practical tip 3"
+      ],
+      "example_answers": [
+        "Example answer 1 showing better approach",
+        "Example answer 2 with different angle",
+        "Example answer 3 demonstrating confidence"
+      ]
     }}
-    No additional text, explanations, or markdown.
+    
+    Return ONLY the JSON object, nothing else.
     """
+    
     feedback = call_ai(prompt)
+    
+    # Clean up the feedback to remove markdown code blocks if present
+    feedback = feedback.replace('``````', '').strip()
+    
     return jsonify({'feedback': feedback})
+
 
 @app.route('/generate_resume_pdf', methods=['POST'])
 def generate_resume_pdf():
