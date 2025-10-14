@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import * as pdfjsLib from "pdfjs-dist/build/pdf";
 import mammoth from "mammoth"; // Import mammoth for DOCX parsing
 import "./JDMatching.css";
+import { useNavigate } from 'react-router-dom';  
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
 
@@ -22,6 +23,7 @@ export default function JDMatching() {
   const [loadingResume, setLoadingResume] = useState(false);
   const [loadingMatch, setLoadingMatch] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const navigate = useNavigate();
 
   const extractTextFromPDF = async (file) => {
     try {
@@ -141,7 +143,11 @@ export default function JDMatching() {
 
   return (
     <div className="jdmatch-bg">
+      
       <div className="jdmatch-title">JOB DESCRIPTION MATCHING</div>
+      <button className="mock-back-btn" onClick={() => navigate('/select-option')}>
+        Back
+      </button>
 
       <div className="jdmatch-top">
         <div className="jdmatch-upload">

@@ -269,6 +269,7 @@ function MockInterview() {
 
   return (
     <div className="mock-bg">
+      
       <button className="mock-back-btn" onClick={() => navigate('/select-option')}>
         Back
       </button>

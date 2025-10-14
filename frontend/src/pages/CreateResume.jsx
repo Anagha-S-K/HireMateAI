@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';  
 
 
 function CreateResume() {
@@ -8,7 +9,7 @@ function CreateResume() {
     education: [], experience: [], projects: [], skills: [], leadership: []
   });
   const [enhanced, setEnhanced] = useState(false);
-
+  const navigate = useNavigate();
   const handleChange = (e, section) => {
     // Logic to add bullets; simplify as inputs for each section
     // For brevity, assume multi-line textareas for bullets
@@ -32,9 +33,13 @@ function CreateResume() {
 
   return (
     <div className="flex">
+    
       <div className="w-1/2 p-4"> {/* Left: Form */}
         <input placeholder="Name" onChange={(e) => setFormData({...formData, name: e.target.value})} />
         {/* Add inputs for all fields, textareas for bullets */}
+        <button className="mock-back-btn" onClick={() => navigate('/select-option')}>
+        Back
+      </button>
         <button onClick={enhanceWithAI}>Enhance with AI</button>
         <button onClick={downloadPDF}>Download PDF</button>
       </div>

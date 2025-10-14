@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-
+import { useNavigate } from 'react-router-dom'; 
 function MockAptitude() {
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [score, setScore] = useState('');
+  const navigate = useNavigate();
 
   useEffect(() => {
   axios.get('http://localhost:5000/generate_aptitude')
@@ -28,6 +29,10 @@ function MockAptitude() {
 
   return (
   <div>
+    <button className="mock-back-btn" onClick={() => navigate('/select-option')}>
+        Back
+      </button>
+    
     {questions.map((q, i) => (
       <div key={i}>
         <p>{q.question}</p>
@@ -42,6 +47,7 @@ function MockAptitude() {
                 setAnswers(prev => ({ ...prev, [i]: option }))
               }
             />
+            
             {option}
           </label>
         ))}

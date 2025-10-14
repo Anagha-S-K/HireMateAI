@@ -9,6 +9,9 @@ export default function SelectOption() {
       <div className="select-header">
         HIREMATE AI
       </div>
+      <button className="mock-back-btn" onClick={() => navigate('/')}>
+        Back
+      </button>
       <div className="options-list">
         <button onClick={() => navigate('/create-resume')}>Create a Resume</button>
         <button onClick={() => navigate('/jd-matching')}>JD Matching</button>
