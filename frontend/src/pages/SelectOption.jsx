@@ -14,6 +14,7 @@ export default function SelectOption() {
         <button onClick={() => navigate('/jd-matching')}>JD Matching</button>
         <button onClick={() => navigate('/mock-aptitude')}>Mock Aptitude</button>
         <button onClick={() => navigate('/mock-interview')}>Mock Interview</button>
+        <button onClick={() => navigate('/group-discussion')}>Group Discussion</button>
       </div>
     </div>
   );
