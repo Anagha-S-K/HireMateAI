@@ -96,7 +96,7 @@ Example format:
   }
 ]
 
-Generate 10 such questions with varying difficulty levels.
+Generate 15 such questions with varying difficulty levels.
 """
     
     questions = call_ai(prompt)

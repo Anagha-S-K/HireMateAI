@@ -20,18 +20,18 @@ body, html, .mock-bg {
 }
 
 .mock-back-btn {
+  font-family: Courier New;
   position: absolute;
-  top: 30px;
-  left: 40px;
-  background: transparent;
+  top: 2.2rem;
+  left: 3.5rem;
+  background: none;
   border: none;
-  color: #fff;
-  font-size: 1.1rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  color: #ffffff;
   cursor: pointer;
-  font-family: 'Quicksand', Arial, sans-serif;
-  padding: 8px 16px;
-  transition: color 0.2s;
+  font-weight: 100;
+  letter-spacing: 0.01em;
+  transition: color 0.18s;
 }
 
 .mock-back-btn:hover {

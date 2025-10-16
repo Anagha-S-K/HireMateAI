@@ -69,8 +69,8 @@
 
 .mock-start-test-btn:hover:not(:disabled) {
   background: transparent;
-  color: #92ff6c;
-  border: 3px solid #92ff6c;
+  color: #D8FF6C;
+  border: 3px solid #D8FF6C;
   transform: translateY(-2px);
   
 }
@@ -85,7 +85,7 @@
   margin-top: 30px;
   text-align: center;
   font-size: 1.1rem;
-  color: #ff99d8;
+  color: #D8FF6C;
   font-weight: 600;
 }
 
