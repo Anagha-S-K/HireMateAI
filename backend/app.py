@@ -75,25 +75,74 @@ def match_jd():
 @app.route('/generate_aptitude', methods=['GET'])
 def generate_aptitude():
     prompt = """
-    Generate exactly 10 MCQ aptitude questions that include fields like Quantitative Aptitude, Logical Reasoning, Verbal Reasoning, Spatial Aptitude, Non Verbal Reasoning from big MNCs (e.g., Google, Amazon, Flipkart, Microsoft, Facebook, Apple, Cognizant, TCS, Infosys, ) only no other topics 
-    Output ONLY a valid JSON array of objects, nothing else. 
-    Each object must have: "question" (string), "options" (array of 4 strings), "answer" (string, e.g., "A").
-    Example format: [{"question": "Example?", "options": ["A", "B", "C", "D"], "answer": "A"}]
-    No additional text, explanations, or markdown.
-    """
+Generate exactly 15 MCQ aptitude questions covering: Quantitative Aptitude, Logical Reasoning, Verbal Reasoning, Spatial Aptitude, and Non-Verbal Reasoning.
+These should be standard questions asked in MNC aptitude tests (Google, Amazon, Microsoft, TCS, Infosys, Cognizant, etc.).
+
+CRITICAL: Output ONLY a valid JSON array, no markdown, no code blocks, no additional text.
+
+Each object MUST have exactly these fields:
+- "question": (string) the question text
+- "options": (array of exactly 4 strings) the answer choices
+- "answer": (string) the correct option text (not letter, the actual text)
+- "explanation": (string) step-by-step explanation of how to solve it
+
+Example format:
+[
+  {
+    "question": "If x + 5 = 12, what is x?",
+    "options": ["5", "7", "12", "17"],
+    "answer": "7",
+    "explanation": "Step 1: Subtract 5 from both sides: x + 5 - 5 = 12 - 5. Step 2: Simplify: x = 7."
+  }
+]
+
+Generate 10 such questions with varying difficulty levels.
+"""
+    
     questions = call_ai(prompt)
+    
+    # Clean up response - remove markdown code blocks
+    questions = questions.replace('``````', '').strip()
+    
     # Log for debugging
     print("Raw AI response:", questions)
+    
     return jsonify({'questions': questions})
 
 
 @app.route('/check_aptitude', methods=['POST'])
 def check_aptitude():
     data = request.json
-    # AI evaluates answers; in reality, you'd compare to correct answers
-    prompt = f"Score these aptitude answers: {data['answers']}. Give score out of 10 and feedback on how to improve. Each correct answer carries 1 mark and each wrong answer carries 0 marks. Also mention which question was right and which question was wrong and mention if any question not attempted. No additional text, explanations, or markdown."
-    score = call_ai(prompt)
-    return jsonify({'score': score})
+    user_answers = data.get('answers', {})
+    questions = data.get('questions', [])
+    
+    # Build detailed comparison
+    results = []
+    
+    for i, q in enumerate(questions):
+        user_answer = user_answers.get(str(i), 'Not Attempted')
+        correct_answer = q.get('answer', '')
+        explanation = q.get('explanation', 'No explanation available')
+        
+        is_correct = user_answer == correct_answer
+        
+        results.append({
+            'question_num': i + 1,
+            'question': q.get('question', ''),
+            'your_answer': user_answer,
+            'correct_answer': correct_answer,
+            'is_correct': is_correct,
+            'explanation': explanation
+        })
+    
+    correct_count = sum(1 for r in results if r['is_correct'])
+    
+    return jsonify({
+        'results': results,
+        'score': f"{correct_count}/10",
+        'percentage': (correct_count/10)*100
+    })
+
 
 @app.route('/generate_interview_questions', methods=['POST'])
 def generate_interview_questions():

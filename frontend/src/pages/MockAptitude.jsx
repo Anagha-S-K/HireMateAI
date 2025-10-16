@@ -1,61 +1,278 @@
 import { useState, useEffect } from 'react';
-import axios from 'axios';
-import { useNavigate } from 'react-router-dom'; 
+import { useNavigate } from 'react-router-dom';
+import './MockAptitude.css';
+
 function MockAptitude() {
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
-  const [score, setScore] = useState('');
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [testStarted, setTestStarted] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(1800); // 30 minutes = 1800 seconds
+  const [timerActive, setTimerActive] = useState(false);
+  const [expandedQuestions, setExpandedQuestions] = useState({});
   const navigate = useNavigate();
 
+  // Timer effect
   useEffect(() => {
-  axios.get('http://localhost:5000/generate_aptitude')
-    .then(res => {
-      console.log('Raw questions string:', res.data.questions);  // Check this in console
+    let interval;
+    if (timerActive && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft((prev) => {
+          if (prev <= 1) {
+            setTimerActive(false);
+            handleSubmit();
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [timerActive, timeLeft]);
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const startTest = async () => {
+    setLoading(true);
+    setTestStarted(true);
+    
+    try {
+      console.log('Calling /generate_aptitude endpoint...');
+      const res = await fetch('http://localhost:5000/generate_aptitude', {
+        method: 'GET',
+      });
+      const data = await res.json();
+      
+      console.log('Received data:', data);
+      
+      let parsedQuestions;
       try {
-        setQuestions(JSON.parse(res.data.questions));
+        parsedQuestions = typeof data.questions === 'string' 
+          ? JSON.parse(data.questions) 
+          : data.questions;
       } catch (parseError) {
         console.error('JSON parse error:', parseError);
+        alert('Error loading questions. Please try again.');
+        setTestStarted(false);
+        setLoading(false);
+        return;
       }
-    })
-    .catch(error => console.error('Fetch error:', error));
-}, []);
-
-
+      
+      console.log('Parsed questions:', parsedQuestions);
+      setQuestions(parsedQuestions);
+      setTimerActive(true);
+    } catch (error) {
+      console.error('Fetch error:', error);
+      alert('Failed to load questions. Please check your connection.');
+      setTestStarted(false);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async () => {
-    const res = await axios.post('http://localhost:5000/check_aptitude', { answers });
-    setScore(res.data.score);
+    setTimerActive(false);
+    setLoading(true);
+    
+    try {
+      const res = await fetch('http://localhost:5000/check_aptitude', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          answers, 
+          questions
+        }),
+      });
+      const data = await res.json();
+      setResults(data.results);
+      
+      // Initialize all questions as collapsed
+      const initialExpanded = {};
+      data.results.forEach((_, i) => {
+        initialExpanded[i] = false;
+      });
+      setExpandedQuestions(initialExpanded);
+    } catch (error) {
+      console.error('Submit error:', error);
+      alert('Failed to submit test. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAnswerChange = (index, option) => {
+    setAnswers({ ...answers, [index]: option });
+  };
+
+  const toggleQuestion = (index) => {
+    setExpandedQuestions(prev => ({
+      ...prev,
+      [index]: !prev[index]
+    }));
+  };
+
+  const calculateScore = () => {
+    if (!results) return 0;
+    return results.filter(r => r.is_correct).length;
   };
 
   return (
-  <div>
-    <button className="mock-back-btn" onClick={() => navigate('/select-option')}>
+    <div className="mock-bg">
+  
+      <button className="mock-back-btn" onClick={() => navigate('/select-option')}>
         Back
       </button>
-    
-    {questions.map((q, i) => (
-      <div key={i}>
-        <p>{q.question}</p>
-        {q.options && q.options.map((option, j) => (
-          <label key={j} style={{display: 'block'}}>
-            <input
-              type="radio"
-              name={`question-${i}`} // ensures only one can be selected per question
-              value={option}
-              checked={answers[i] === option}
-              onChange={() =>
-                setAnswers(prev => ({ ...prev, [i]: option }))
-              }
-            />
+      
+      
+      <h1 className="mock-title">MOCK APTITUDE</h1>
+
+      {!testStarted && !results && (
+        <div className="start-test-section">
+          <button 
+            className="mock-start-test-btn" 
+            onClick={startTest}
+            disabled={loading}
+          >
+            {loading ? 'Loading Questions...' : 'Start Test'}
+          </button>
+          <div className="test-info">
+            <p>• 15 Questions</p>
+            <p>• 30 Minutes Duration</p>
+            <p>• Multiple Choice Questions</p>
+          </div>
+        </div>
+      )}
+
+      {testStarted && !results && questions.length > 0 && (
+        <>
+          <div className="test-controls">
+            <button className="mock-dropdown-btn" disabled>
+              Test In Progress
+            </button>
+            <div className="progress-indicator">
+              {Object.keys(answers).length}/15
+            </div>
+            <div className="timer">
+              {formatTime(timeLeft)}
+            </div>
+          </div>
+
+          <div className="mock-content-box">
+            {questions.map((q, i) => (
+              <div key={i} className="question-section">
+                <h3 className="question-number-title">Question {i + 1}</h3>
+                <div className="mock-question-text">
+                  {q.question}
+                </div>
+                
+                <div className="options-grid">
+                  {q.options && q.options.map((option, j) => (
+                    <label 
+                      key={j} 
+                      className={`option-label ${answers[i] === option ? 'selected' : ''}`}
+                    >
+                      <input
+                        type="radio"
+                        name={`question-${i}`}
+                        value={option}
+                        checked={answers[i] === option}
+                        onChange={() => handleAnswerChange(i, option)}
+                      />
+                      <span className="option-letter">
+                        {String.fromCharCode(65 + j)}.
+                      </span>
+                      <span className="option-text">{option}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mock-analyze-container">
+            <button 
+              className="mock-analyze-btn" 
+              onClick={handleSubmit}
+              disabled={loading}
+            >
+              {loading ? 'Submitting...' : 'Submit Test'}
+            </button>
+          </div>
+        </>
+      )}
+
+      {results && (
+        <div className="results-section">
+          <div className="score-summary">
+            <h2>Your Score: {calculateScore()}/15 ({(calculateScore() / 15 * 100).toFixed(0)}%)</h2>
+          </div>
+
+          <div className="mock-content-box">
+            {results.map((result, i) => (
+              <div key={i} className="result-question-card">
+                <div className="result-header" onClick={() => toggleQuestion(i)}>
+                  <div className="result-question-info">
+                    <span className={`result-status ${result.is_correct ? 'correct' : 'incorrect'}`}>
+                      {result.is_correct ? '✓' : '✗'}
+                    </span>
+                    <h3 className="result-question-title">
+                      Question {i + 1}: {result.question}
+                    </h3>
+                  </div>
+                  <div className="result-score-indicator">
+                    {result.is_correct ? '1/1' : '0/1'}
+                  </div>
+                  <button className={`expand-arrow ${expandedQuestions[i] ? 'expanded' : ''}`}>
+                    ▼
+                  </button>
+                </div>
+
+                {expandedQuestions[i] && (
+                  <div className="result-details">
+                    <div className="answer-comparison">
+                      <div className={`answer-box ${result.is_correct ? '' : 'wrong-answer'}`}>
+                        <strong>Your Answer:</strong> {result.your_answer}
+                      </div>
+                      <div className="answer-box correct-answer">
+                        <strong>Correct Answer:</strong> {result.correct_answer}
+                      </div>
+                    </div>
+                    
+                    <div className="explanation-box">
+                      <h4 className="explanation-title">Explanation:</h4>
+                      <p className="explanation-text">{result.explanation}</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mock-analyze-container">
+            <button 
+              className="mock-analyze-btn" 
+              onClick={() => {
+                setResults(null);
+                setTestStarted(false);
+                setAnswers({});
+                setQuestions([]);
+                setTimeLeft(600);
+                setExpandedQuestions({});
+              }}
+            >
+              Retake Test
+            </button>
             
-            {option}
-          </label>
-        ))}
-      </div>
-    ))}
-    <button onClick={handleSubmit}>Submit Test</button>
-    <p>Score: {score}</p>
-  </div>
-);
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
+
 export default MockAptitude;
