@@ -6,7 +6,7 @@ import JDMatching from './pages/JDMatching';
 import MockAptitude from './pages/MockAptitude';
 import MockInterview from './pages/MockInterview';
 import SelectOption from './pages/SelectOption';
-{/*import GroupDiscussion from './pages/GroupDiscussion';*/}
+
 
 function App() {
   return (
@@ -18,7 +18,7 @@ function App() {
         <Route path="/jd-matching" element={<JDMatching />} />
         <Route path="/mock-aptitude" element={<MockAptitude />} />
         <Route path="/mock-interview" element={<MockInterview />} />
-        {/* <Route path="/group-discussion" element={<GroupDiscussion />} /> */}
+      
       </Routes>
     </Router>
   );
