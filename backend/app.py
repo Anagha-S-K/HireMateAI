@@ -4,6 +4,16 @@ import requests
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 import io
+from flask import Flask, request, jsonify, send_file
+from reportlab.lib.pagesizes import A4, letter
+from reportlab.lib.units import inch
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_LEFT, TA_CENTER
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
+from reportlab.lib import colors
+from reportlab.pdfgen import canvas
+import io
+from datetime import datetime
 
 app = Flask(__name__)
 CORS(app)  # Allow frontend to call backend
@@ -34,12 +44,511 @@ def call_ai(prompt):
         print(f"Request failed: {str(e)}")
         return f"Error: Request failed - {str(e)}"
 
+
+
+@app.route('/generate_resume_pdf', methods=['POST'])
+def generate_resume_pdf():
+    data = request.json
+    template = data.get('template', 'classic')
+    
+    buffer = io.BytesIO()
+    
+    if template == 'classic':
+        generate_classic_resume(buffer, data)
+    elif template == 'modern':
+        generate_modern_resume(buffer, data)
+    
+    buffer.seek(0)
+    return send_file(
+        buffer,
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f"{data.get('firstName', 'Resume')}_{data.get('lastName', '')}_Resume.pdf"
+    )
+
+def format_date(date_str):
+    """Convert YYYY-MM to Month YYYY format"""
+    if not date_str:
+        return ''
+    try:
+        date_obj = datetime.strptime(date_str, '%Y-%m')
+        return date_obj.strftime('%b %Y')
+    except:
+        return date_str
+
+
+def generate_classic_resume(buffer, data):
+    """Generate ATS-friendly Classic template"""
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        rightMargin=0.75*inch,
+        leftMargin=0.75*inch,
+        topMargin=0.75*inch,
+        bottomMargin=0.75*inch
+    )
+    
+    story = []
+    styles = getSampleStyleSheet()
+    
+    # Custom styles
+    name_style = ParagraphStyle(
+        'CustomName',
+        parent=styles['Heading1'],
+        fontSize=24,
+        textColor=colors.black,
+        spaceAfter=6,
+        alignment=TA_CENTER,
+        fontName='Helvetica-Bold'
+    )
+    
+    contact_style = ParagraphStyle(
+        'ContactInfo',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#333333'),
+        alignment=TA_CENTER,
+        spaceAfter=12
+    )
+    
+    section_header_style = ParagraphStyle(
+        'SectionHeader',
+        parent=styles['Heading2'],
+        fontSize=12,
+        textColor=colors.black,
+        spaceAfter=8,
+        spaceBefore=12,
+        fontName='Helvetica-Bold'
+    )
+    
+    body_style = ParagraphStyle(
+        'BodyText',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#333333'),
+        spaceAfter=6,
+        leading=14
+    )
+    
+    bold_style = ParagraphStyle(
+        'BoldText',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.black,
+        fontName='Helvetica-Bold',
+        spaceAfter=2,
+        leading=14
+    )
+    
+    # Name
+    name = f"{data.get('firstName', 'FIRST')} {data.get('lastName', 'LAST')}".strip().upper()
+    story.append(Paragraph(name, name_style))
+    
+    # Contact Info - Line 1
+    contact_parts = []
+    if data.get('phone'):
+        contact_parts.append(data['phone'])
+    if data.get('email'):
+        contact_parts.append(data['email'])
+    
+    if contact_parts:
+        story.append(Paragraph(' • '.join(contact_parts), contact_style))
+    
+    # Contact Info - Line 2
+    link_parts = []
+    if data.get('linkedin'):
+        link_parts.append('LinkedIn')
+    if data.get('github'):
+        link_parts.append('GitHub')
+    
+    if link_parts:
+        story.append(Paragraph(' • '.join(link_parts), contact_style))
+    
+    story.append(Spacer(1, 0.1*inch))
+    
+    # Education
+    if data.get('education') and any(edu.get('institution') for edu in data['education']):
+        story.append(Paragraph('<u>Education</u>', section_header_style))
+        for edu in data['education']:
+            if edu.get('institution'):
+                story.append(Paragraph(f"<b>{edu['institution']}</b>", bold_style))
+                
+                # Degree and field
+                degree_parts = []
+                if edu.get('degree'):
+                    degree_parts.append(edu['degree'])
+                if edu.get('field'):
+                    degree_parts.append(f"in {edu['field']}")
+                if edu.get('gpa'):
+                    degree_parts.append(f"| CGPA: {edu['gpa']}")
+                
+                if degree_parts:
+                    story.append(Paragraph(' '.join(degree_parts), body_style))
+                
+                if edu.get('location'):
+                    story.append(Paragraph(edu['location'], body_style))
+                
+                story.append(Spacer(1, 0.08*inch))
+    
+    # Experience
+    if data.get('experience') and any(exp.get('company') for exp in data['experience']):
+        story.append(Paragraph('<u>Experience</u>', section_header_style))
+        for exp in data['experience']:
+            if exp.get('company'):
+                story.append(Paragraph(f"<b>{exp['company']}</b>", bold_style))
+                
+                # Position and dates
+                position_parts = []
+                if exp.get('position'):
+                    position_parts.append(exp['position'])
+                
+                date_range = ''
+                if exp.get('startDate') or exp.get('endDate'):
+                    start = format_date(exp.get('startDate', ''))
+                    end = format_date(exp.get('endDate', '')) if exp.get('endDate') else 'Present'
+                    date_range = f"{start} – {end}" if start else end
+                
+                if date_range:
+                    position_parts.append(f"• {date_range}")
+                
+                if position_parts:
+                    story.append(Paragraph(' '.join(position_parts), body_style))
+                
+                if exp.get('location'):
+                    story.append(Paragraph(exp['location'], body_style))
+                
+                # Responsibilities
+                if exp.get('responsibilities'):
+                    for resp in exp['responsibilities']:
+                        if resp and resp.strip():
+                            story.append(Paragraph(f"• {resp}", body_style))
+                
+                story.append(Spacer(1, 0.08*inch))
+    
+    # Projects
+    if data.get('projects') and any(proj.get('name') for proj in data['projects']):
+        story.append(Paragraph('<u>Projects</u>', section_header_style))
+        for proj in data['projects']:
+            if proj.get('name'):
+                # Project name and tech
+                project_parts = [f"<b>{proj['name']}</b>"]
+                if proj.get('technologies'):
+                    project_parts.append(f"| {proj['technologies']}")
+                if proj.get('link'):
+                    project_parts.append(f"| {proj['link']}")
+                
+                story.append(Paragraph(' '.join(project_parts), bold_style))
+                
+                # Description
+                if proj.get('description'):
+                    for desc in proj['description']:
+                        if desc and desc.strip():
+                            story.append(Paragraph(f"• {desc}", body_style))
+                
+                story.append(Spacer(1, 0.08*inch))
+    
+    # Technical Skills
+    if data.get('skills'):
+        skills = data['skills']
+        has_skills = any([skills.get('technical'), skills.get('frameworks'), skills.get('tools')])
+        
+        if has_skills:
+            story.append(Paragraph('<u>Technical Skills</u>', section_header_style))
+            
+            if skills.get('technical'):
+                story.append(Paragraph(f"<b>Languages:</b> {skills['technical']}", body_style))
+            if skills.get('frameworks'):
+                story.append(Paragraph(f"<b>Frameworks:</b> {skills['frameworks']}", body_style))
+            if skills.get('tools'):
+                story.append(Paragraph(f"<b>Tools:</b> {skills['tools']}", body_style))
+            
+            story.append(Spacer(1, 0.08*inch))
+    
+    # Certifications
+    if data.get('certifications') and any(cert.get('name') for cert in data['certifications']):
+        story.append(Paragraph('<u>Certifications</u>', section_header_style))
+        for cert in data['certifications']:
+            if cert.get('name'):
+                cert_parts = [f"<b>{cert['name']}</b>"]
+                if cert.get('issuer'):
+                    cert_parts.append(f"| {cert['issuer']}")
+                if cert.get('date'):
+                    cert_parts.append(f"| {format_date(cert['date'])}")
+                
+                story.append(Paragraph(' '.join(cert_parts), body_style))
+        
+        story.append(Spacer(1, 0.08*inch))
+    
+    # Leadership / Extracurricular (NEW - directly from leadership array)
+    if data.get('leadership') and any(item.strip() for item in data['leadership']):
+        story.append(Paragraph('<u>Leadership / Extracurricular</u>', section_header_style))
+        for item in data['leadership']:
+            if item and item.strip():
+                story.append(Paragraph(item, body_style))
+        
+        story.append(Spacer(1, 0.08*inch))
+    
+    # Build PDF
+    doc.build(story)
+
+
+def generate_modern_resume(buffer, data):
+    """Generate Modern template PDF (matching user's resume format)"""
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        rightMargin=0.75*inch,
+        leftMargin=0.75*inch,
+        topMargin=0.75*inch,
+        bottomMargin=0.75*inch
+    )
+    
+    story = []
+    styles = getSampleStyleSheet()
+    
+    # Custom styles for modern template
+    name_style = ParagraphStyle(
+        'Name',
+        fontName='Helvetica-Bold',
+        fontSize=18,
+        textColor=colors.black,
+        spaceAfter=5,
+        alignment=TA_LEFT,
+        leading=22
+    )
+    
+    contact_style = ParagraphStyle(
+        'Contact',
+        fontName='Helvetica',
+        fontSize=9,
+        textColor=colors.HexColor('#333333'),
+        spaceAfter=2,
+        alignment=TA_LEFT,
+        leading=12
+    )
+    
+    section_header_style = ParagraphStyle(
+        'SectionHeader',
+        fontName='Helvetica-Bold',
+        fontSize=11,
+        textColor=colors.black,
+        spaceAfter=8,
+        spaceBefore=14,
+        leading=13
+    )
+    
+    body_style = ParagraphStyle(
+        'Body',
+        fontName='Helvetica',
+        fontSize=9.5,
+        textColor=colors.HexColor('#333333'),
+        spaceAfter=3,
+        leading=13
+    )
+    
+    bold_style = ParagraphStyle(
+        'Bold',
+        fontName='Helvetica-Bold',
+        fontSize=10,
+        textColor=colors.black,
+        spaceAfter=2,
+        leading=13
+    )
+    
+    # Name
+    name = f"{data.get('firstName', 'FIRST')} {data.get('lastName', 'LAST')}".strip().upper()
+    story.append(Paragraph(name, name_style))
+    
+    # Contact Info - Line 1
+    contact_parts_1 = []
+    if data.get('phone'):
+        contact_parts_1.append(data['phone'])
+    if data.get('email'):
+        contact_parts_1.append(data['email'])
+    
+    if contact_parts_1:
+        story.append(Paragraph(' • '.join(contact_parts_1), contact_style))
+    
+    # Contact Info - Line 2
+    contact_parts_2 = []
+    if data.get('linkedin'):
+        contact_parts_2.append('LinkedIn')
+    if data.get('github'):
+        contact_parts_2.append('GitHub')
+    
+    if contact_parts_2:
+        story.append(Paragraph(' • '.join(contact_parts_2), contact_style))
+    
+    story.append(Spacer(1, 0.1*inch))
+    
+    # Education
+    if data.get('education') and any(edu.get('institution') for edu in data['education']):
+        story.append(Paragraph('Education', section_header_style))
+        for edu in data['education']:
+            if edu.get('institution'):
+                # Institution and dates on same line using Table
+                date_range = ''
+                if edu.get('startDate') or edu.get('endDate'):
+                    start = format_date(edu.get('startDate', '')) or '----'
+                    end = format_date(edu.get('endDate', '')) or '(Expected)'
+                    date_range = f"{start} – {end}"
+                
+                if date_range:
+                    table_data = [[
+                        Paragraph(f"<b>{edu['institution']}</b>", bold_style),
+                        Paragraph(date_range, contact_style)
+                    ]]
+                    
+                    table = Table(table_data, colWidths=[4.5*inch, 1.5*inch])
+                    table.setStyle(TableStyle([
+                        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                        ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+                    ]))
+                    story.append(table)
+                else:
+                    story.append(Paragraph(f"<b>{edu['institution']}</b>", bold_style))
+                
+                # Degree and field
+                if edu.get('degree') and edu.get('field'):
+                    story.append(Paragraph(f"{edu['degree']} in {edu['field']}", body_style))
+                
+                if edu.get('gpa'):
+                    story.append(Paragraph(f"CGPA: {edu['gpa']}", body_style))
+                
+                story.append(Spacer(1, 0.08*inch))
+    
+    # Experience
+    if data.get('experience') and any(exp.get('company') for exp in data['experience']):
+        story.append(Paragraph('Experience', section_header_style))
+        for exp in data['experience']:
+            if exp.get('company'):
+                date_range = ''
+                if exp.get('startDate') or exp.get('endDate'):
+                    start = format_date(exp.get('startDate', ''))
+                    end = format_date(exp.get('endDate', '')) if exp.get('endDate') else 'Present'
+                    date_range = f"{start} – {end}" if start else end
+                
+                if date_range:
+                    table_data = [[
+                        Paragraph(f"<b>{exp['company']}</b>", bold_style),
+                        Paragraph(date_range, contact_style)
+                    ]]
+                    
+                    table = Table(table_data, colWidths=[4.5*inch, 1.5*inch])
+                    table.setStyle(TableStyle([
+                        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                        ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+                    ]))
+                    story.append(table)
+                else:
+                    story.append(Paragraph(f"<b>{exp['company']}</b>", bold_style))
+                
+                if exp.get('position'):
+                    story.append(Paragraph(exp['position'], body_style))
+                
+                if exp.get('location'):
+                    story.append(Paragraph(exp['location'], body_style))
+                
+                # Responsibilities
+                if exp.get('responsibilities'):
+                    for resp in exp['responsibilities']:
+                        if resp and resp.strip():
+                            story.append(Paragraph(f"• {resp}", body_style))
+                
+                story.append(Spacer(1, 0.08*inch))
+    
+    # Projects
+    if data.get('projects') and any(proj.get('name') for proj in data['projects']):
+        story.append(Paragraph('Projects', section_header_style))
+        for proj in data['projects']:
+            if proj.get('name'):
+                project_parts = [f"<b>{proj['name']}</b>"]
+                if proj.get('technologies'):
+                    project_parts.append(f"| {proj['technologies']}")
+                if proj.get('link'):
+                    project_parts.append(f"| {proj['link']}")
+                
+                story.append(Paragraph(' '.join(project_parts), bold_style))
+                
+                if proj.get('description'):
+                    for desc in proj['description']:
+                        if desc and desc.strip():
+                            story.append(Paragraph(f"• {desc}", body_style))
+                
+                story.append(Spacer(1, 0.08*inch))
+    
+    # Technical Skills
+    if data.get('skills'):
+        skills = data['skills']
+        has_skills = any([skills.get('technical'), skills.get('frameworks'), skills.get('tools')])
+        
+        if has_skills:
+            story.append(Paragraph('Technical Skills', section_header_style))
+            
+            if skills.get('technical'):
+                story.append(Paragraph(f"<b>Languages:</b> {skills['technical']}", body_style))
+            if skills.get('tools'):
+                story.append(Paragraph(f"<b>Tools:</b> {skills['tools']}", body_style))
+            if skills.get('frameworks'):
+                story.append(Paragraph(f"<b>Frameworks:</b> {skills['frameworks']}", body_style))
+            
+            story.append(Spacer(1, 0.08*inch))
+    
+    # Certifications
+    if data.get('certifications') and any(cert.get('name') for cert in data['certifications']):
+        story.append(Paragraph('Certifications', section_header_style))
+        for cert in data['certifications']:
+            if cert.get('name'):
+                cert_parts = [f"<b>{cert['name']}</b>"]
+                if cert.get('issuer'):
+                    cert_parts.append(f"| {cert['issuer']}")
+                if cert.get('date'):
+                    cert_parts.append(f"| {format_date(cert['date'])}")
+                
+                story.append(Paragraph(' '.join(cert_parts), body_style))
+        
+        story.append(Spacer(1, 0.08*inch))
+    
+    # Leadership / Extracurricular
+    if data.get('leadership') and any(item.strip() for item in data['leadership']):
+        story.append(Paragraph('Leadership / Extracurricular', section_header_style))
+        for item in data['leadership']:
+            if item and item.strip():
+                story.append(Paragraph(item, body_style))
+        
+        story.append(Spacer(1, 0.08*inch))
+    
+    # Build PDF
+    doc.build(story)
+
+
 @app.route('/enhance_resume', methods=['POST'])
 def enhance_resume():
     data = request.json
-    prompt = f"Enhance these resume bullet points professionally: {data['bullets']}"
-    enhanced = call_ai(prompt)
-    return jsonify({'enhanced': enhanced})
+    bullets = data.get('bullets', '')
+    
+    # Enhanced prompt for better AI suggestions
+    prompt = f"""You are a professional resume writer and career coach. Analyze and enhance the following resume bullet point(s) to make them more impactful and ATS-friendly.
+
+Guidelines:
+- Use strong action verbs
+- Include quantifiable metrics where possible
+- Highlight achievements and impact, not just responsibilities
+- Keep it concise (1-2 lines per bullet)
+- Use keywords relevant to the role
+- Follow the STAR method (Situation, Task, Action, Result) when applicable
+
+Original text:
+{bullets}
+
+Provide 2-3 enhanced versions with different emphases (metrics-focused, achievement-focused, skill-focused):"""
+    
+    try:
+        enhanced = call_ai(prompt)
+        return jsonify({'enhanced': enhanced})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 
 @app.route('/match_jd', methods=['POST'])
 def match_jd():
@@ -333,28 +842,6 @@ def analyze_interview():
     
     return jsonify({'feedback': feedback})
 
-
-@app.route('/generate_resume_pdf', methods=['POST'])
-def generate_resume_pdf():
-    data = request.json
-    buffer = io.BytesIO()
-    c = canvas.Canvas(buffer, pagesize=A4)
-    # Draw resume exactly like your sample (assuming you described it; customize below)
-    y = 750  # Start from top
-    c.drawString(100, y, f"{data['name']} - {data['email']} - {data['phone']}")
-    y -= 20
-    c.drawString(100, y, f"LinkedIn: {data['linkedin']} | GitHub: {data['github']} | Location: {data['location']}")
-    # Add sections like Education, Experience, etc. (expand this based on your sample)
-    # For dates/locations: Format as "Month Year - Month Year, Location"
-    for section in ['education', 'experience', 'projects', 'skills', 'leadership']:
-        y -= 40
-        c.drawString(100, y, section.capitalize())
-        for item in data.get(section, []):
-            y -= 20
-            c.drawString(120, y, item)
-    c.save()
-    buffer.seek(0)
-    return buffer.getvalue(), 200, {'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename=resume.pdf'}
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
