@@ -218,7 +218,7 @@ const CreateResume = () => {
     return (
       <div className="resume-bg">
         <button className="resume-back-btn" onClick={() => navigate('/select-option')}>
-          ← Back
+          Back
         </button>
 
         <div className="template-selection-container">
@@ -320,9 +320,7 @@ const CreateResume = () => {
         {/* LEFT SIDE - Form */}
         <div className="form-side">
           <div className="form-header-fixed">
-            <button className="resume-back-btn-inline" onClick={() => navigate('/select-option')}>
-              ← Back
-            </button>
+  
             
             <div className="form-actions">
               <button className="change-template-btn" onClick={() => setCurrentStep('template-selection')}>

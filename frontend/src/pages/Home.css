@@ -1,39 +1,46 @@
+/* Prevent horizontal scroll at any size */
+html,
+body {
+  overflow-x: hidden !important;
+}
+
 .home-bg {
   min-height: 100vh;
   width: 100vw;
-  background: #004aad;
+  background: #F9F5EE; /* Changed */
   position: relative;
   overflow-x: hidden;
 }
+
 .home-title {
   font: ultra-condensed small-caps 1.2em "Fira Sans", sans-serif;
   font-weight: 1000;
   font-size: 80px; /* Use your preferred size */
-  color: #c1ff72;
+  color: #A95C3A; /* Changed */
   margin-bottom: 0.6rem;
   text-align: center;
-  text-shadow: 0 8px 6px rgba(0, 53, 140, 0.85); /* deep blue shadow */
+  /* Updated shadow to be softer and match new dark color */
+  text-shadow: 0 6px 5px rgba(61, 53, 46, 0.25); 
   white-space: nowrap; /* prevent line break */
 }
 
-
 .about-btn {
   font-family: Courier New;
-
   position: absolute;
   top: 2.2rem;
   right: 3.5rem;
   background: none;
   border: none;
   font-size: 1.25rem;
-  color: #ff99d8;
+  color: #5A7B7F; /* Changed */
   cursor: pointer;
   font-weight: 100;
   letter-spacing: 0.01em;
   transition: color 0.18s;
 }
+
 .about-btn:hover {
-  color: #c1ff72;
+  color: #A95C3A; /* Changed */
   text-decoration: underline;
 }
 
@@ -47,6 +54,8 @@
   overflow-x: hidden;
 }
 
+/* This section for .home-title seems to be overriding 
+   the one above it. I've applied the colors here too. */
 .home-title {
   position: relative;
   width: 700px;
@@ -55,6 +64,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  
+  /* Adding the styles from the first .home-title block 
+     to ensure they apply */
+  font: ultra-condensed small-caps 1.2em "Fira Sans", sans-serif;
+  font-weight: 1000;
+  font-size: 80px;
+  color: #A95C3A; /* Changed */
+  text-shadow: 0 6px 5px rgba(61, 53, 46, 0.25); /* Changed */
+  white-space: nowrap;
 }
 
 .home-title svg {
@@ -66,7 +84,7 @@
 
 .home-tag {
   font-size: 19px;
-  color: #ff99d8;
+  color: #5A7B7F; /* Changed */
   margin-top: -1rem;
   margin-bottom: 1rem;
   font-family: Courier New;
@@ -76,34 +94,36 @@
 
 .getstarted-btn {
   font-family: Courier New;
-
   font-size: 1.35rem;
   font-weight: 900;
-  border: 2px solid #c1ff72;
+  border: 2px solid #A95C3A; /* Changed */
   border-radius: 1.5rem;
-  background: #c1ff72;
-  color: #004aad; /* Pink text */
+  background: #A95C3A; /* Changed */
+  color: #F9F5EE; /* Changed (to match new bg for contrast) */
   padding: 0.55em 1.5em;
   margin: 1.8rem 0 0 0;
   cursor: pointer;
   transition: background 0.22s, color 0.22s, border-color 0.22s, box-shadow 0.2s;
-  box-shadow: 0 0 6px 2px #00389024;
+  box-shadow: 0 0 6px 2px rgba(61, 53, 46, 0.1); /* Changed */
   outline: none;
 }
+
 .getstarted-btn:hover,
 .getstarted-btn:focus {
   background: transparent;
-  border: 2.2px solid #c1ff72;
+  border: 2.2px solid #A95C3A; /* Changed */
   border-radius: 2rem;
-  color: #ff99d8;
-  
-  box-shadow: 0 0 10px 3px #004aad60;
+  color: #A95C3A; /* Changed (was pink, now main accent) */
+  box-shadow: 0 0 10px 3px rgba(61, 53, 46, 0.15); /* Changed */
 }
 
 @media (max-width: 900px) {
   .home-title {
     width: 90vw;
     height: 18vw;
+    /* We need to re-add font-size here 
+       as it gets overwritten by the 80px default */
+    font-size: 10vw; /* Example: adjust as needed */
   }
   .home-title svg {
     width: 90vw;
@@ -114,16 +134,14 @@
   .home-tag {
     font-size: 15px;
   }
+  /* You may want to shrink the title more on mobile */
+  .home-title {
+     font-size: 13vw; /* Example: adjust as needed */
+  }
 }
 
-/* Prevent horizontal scroll at any size */
-html,
-body {
-  overflow-x: hidden !important;
-}
 .about-section {
   font-family: Courier New;
-
   margin-top: 20rem;
   padding-top: 1rem;
   padding-bottom: 5rem;
@@ -131,15 +149,16 @@ body {
   margin-left: auto;
   margin-right: auto;
 }
+
 .about-section h2 {
   font-family: Courier New;
-
   font-size: 2.1rem;
-  color: #c1ff72;
+  color: #A95C3A; /* Changed */
   margin-bottom: 1.2rem;
 }
+
 .about-txt {
   font-size: 1.35rem;
-  color: #f6fff4e3;
+  color: #3D352E; /* Changed (was light, now dark for readability) */
   line-height: 1.57;
 }

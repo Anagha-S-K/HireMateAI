@@ -5,188 +5,345 @@ body, html, .jdmatch-bg {
   margin: 0;
   padding: 0;
   font-family: 'Quicksand', 'Inter', Arial, sans-serif;
-  background: #0653b2;
-  color: #e9ffaa;
+  background: #F9F5EE;
+  color: #3D352E;
 }
 
+/* Main container */
 .jdmatch-bg {
   width: 100vw;
   min-height: 100vh;
-  padding: 30px 10vw 30px 10vw;
+  padding: 40px 8vw;
   box-sizing: border-box;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
+/* Title */
 .jdmatch-title {
   text-align: center;
-  font-size: 2.5rem;
+  font-size: 2.6rem;
   font-weight: 700;
-  color: #D8FF6C;
+  color: #A95C3A;
   letter-spacing: 1px;
-  margin-bottom: 30px;
-  margin-top: 15px;
+  margin-bottom: 40px;
+  margin-top: 10px;
 }
 
+/* Top Section Layout */
 .jdmatch-top {
   display: flex;
-  gap: 2vw;
+  gap: 3vw;
   justify-content: center;
-  align-items: flex-start; /* Changed from default to flex-start */
-  margin-bottom: 30px;
+  align-items: flex-start;
   flex-wrap: wrap;
+  margin-bottom: 40px;
 }
 
-.jdmatch-upload, .jdmatch-jd {
-  flex: 1 1 340px;
+/* Upload & JD Boxes */
+.jdmatch-upload,
+.jdmatch-jd {
+  flex: 1 1 400px;
   display: flex;
   flex-direction: column;
-  min-height: 400px; /* Added to ensure equal heights */
+  background: #fff;
+  border-radius: 20px;
+  padding: 25px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
+.jdmatch-upload:hover,
+.jdmatch-jd:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 25px rgba(0,0,0,0.1);
+}
+
+/* Upload Button */
 .jdmatch-upload-btn {
-  padding: 10px 22px;
-  background: #fff;
-  color: #0653b2;
+  padding: 12px 25px;
+  background: #A95C3A;
+  color: #F9F5EE;
   font-weight: 700;
-  border-radius: 25px;
+  border-radius: 30px;
   border: none;
-  box-shadow: 0 0 0 1.5px #e9ffaa;
-  margin-bottom: 12px;
-  transition: background 0.15s;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  margin-bottom: 15px;
   cursor: pointer;
-  align-self: flex-start; /* Keep button aligned to start */
+  transition: background 0.25s, transform 0.15s;
 }
 
 .jdmatch-upload-btn:hover {
-  background: #D8FF6C;
+  background: #934f31;
+  transform: translateY(-2px);
 }
 
-.jdmatch-preview-box, .jdmatch-jd-area {
-  flex: 1; /* Both take equal flex space */
-  background: #fff;
-  color: #2a2a2a;
+/* Resume info (after upload) */
+.resume-file-name {
+  background: #fefaf6;
+  color: #3D352E;
   border-radius: 15px;
-  padding: 15px;
+  padding: 14px 18px;
   font-size: 0.95rem;
-  line-height: 1.5;
-  overflow-y: auto;
-  min-height: 350px; /* Consistent minimum height */
-  max-height: 400px; /* Consistent maximum height */
+  line-height: 1.6;
+  border-left: 5px solid #A95C3A;
+  box-shadow: inset 0 0 5px rgba(0,0,0,0.05);
+  margin-top: 10px;
+}
+
+/* JD input area */
+.jdmatch-jd {
+  flex: 1 1 400px;
+  background: #ffffff;
+  border-radius: 22px;
+  padding: 28px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+.jdmatch-jd::before {
+  /* ✅ Beige background layer like your old favorite look */
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  background: #f9f5ee;
+  border-radius: 18px;
+  z-index: 0;
+}
+
+.jdmatch-jd:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.1);
+}
+
+/* Inner Textarea */
+.jdmatch-jd-box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 380px;
+  padding: 20px 22px;
+  font-size: 1rem;
+  font-family: 'Inter', Arial, sans-serif;
+  color: #3d352e;
+  background: transparent;
+  border: 1.8px solid #e0d8cf;
+  border-radius: 18px;
+  outline: none;
+  resize: none;
+  line-height: 1.6;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.04);
+  transition: all 0.25s ease;
   box-sizing: border-box;
 }
 
-.jdmatch-preview-box {
-  color: #888;
+/* Focus effect */
+.jdmatch-jd-box:focus {
+  border-color: #a95c3a;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 6px rgba(169, 92, 58, 0.2);
+}
+
+/* Placeholder */
+.jdmatch-jd-box::placeholder {
+  color: #8b7c6f;
   font-style: italic;
 }
 
-.jdmatch-jd-area {
-  resize: none;
-  border: none;
-  font-family: 'Inter', Arial, sans-serif;
-  outline: none;
+/* Scrollbar inside JD box */
+.jdmatch-jd-box::-webkit-scrollbar {
+  width: 8px;
+}
+.jdmatch-jd-box::-webkit-scrollbar-thumb {
+  background: #a95c3a;
+  border-radius: 10px;
+}
+.jdmatch-jd-box::-webkit-scrollbar-thumb:hover {
+  background: #934f31;
 }
 
-.jdmatch-jd-area::placeholder {
-  color: #888;
-  font-style: italic;
-}
-
+/* Match Button */
 .jdmatch-match-container {
   display: flex;
   justify-content: center;
-  align-items: center;
-  margin-bottom: 25px;
+  margin-bottom: 30px;
 }
 
 .jdmatch-match-btn {
-  padding: 12px 40px;
-  background: #D8FF6C;
-  color: #0653b2;
+  padding: 14px 45px;
+  background: #A95C3A;
+  color: #F9F5EE;
   border: none;
   border-radius: 30px;
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  transition: background 0.15s, transform 0.1s;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+  transition: all 0.2s ease;
 }
 
 .jdmatch-match-btn:hover {
-  background: #c5e85d;
-  transform: translateY(-1px);
+  background: #934f31;
+  transform: translateY(-2px);
 }
 
+/* ---------- Result Section Styling ---------- */
+.jdmatch-result-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 25px 30px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  margin-bottom: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Header with accuracy left & label right */
+.jdmatch-result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #f0ebe4;
+  padding-bottom: 12px;
+}
+
+/* Accuracy */
 .jdmatch-accuracy {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #D8FF6C;
-  margin-bottom: 20px;
-  text-align: left; /* Keep left-aligned as shown in screenshot */
-  padding-left: 0;
+  color: #5A7B7F;
 }
 
-.jdmatch-result-box {
-  background: #fff;
-  color: #2a2a2a;
-  border-radius: 15px;
-  padding: 20px;
+/* Match label (right corner badge) */
+.jdmatch-label {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #5A7B7F;
+  background: #F9F5EE;
+  border: 1.5px solid #e0d8cf;
+  padding: 6px 14px;
+  border-radius: 25px;
+  text-align: right;
+  min-width: 80px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Feedback list below */
+.jdmatch-result-box ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.jdmatch-result-box li {
+  position: relative;
+  padding-left: 28px;
+  margin-bottom: 10px;
+  color: #3D352E;
+  line-height: 1.6;
   font-size: 1rem;
-  line-height: 1.7;
-  max-height: 400px;
-  overflow-y: auto;
-  box-sizing: border-box;
+  font-family: 'Inter', Arial, sans-serif;
 }
 
+.jdmatch-result-box li::before {
+  content: "•";
+  position: absolute;
+  left: 10px;
+  color: #A95C3A;
+  font-size: 1.4rem;
+}
+
+/* Scrollbars */
 .jdmatch-result-box::-webkit-scrollbar,
-.jdmatch-preview-box::-webkit-scrollbar,
 .jdmatch-jd-area::-webkit-scrollbar {
   width: 8px;
 }
 
-.jdmatch-result-box::-webkit-scrollbar-track,
-.jdmatch-preview-box::-webkit-scrollbar-track,
-.jdmatch-jd-area::-webkit-scrollbar-track {
-  background: #e9ffaa;
-  border-radius: 5px;
-}
-
 .jdmatch-result-box::-webkit-scrollbar-thumb,
-.jdmatch-preview-box::-webkit-scrollbar-thumb,
 .jdmatch-jd-area::-webkit-scrollbar-thumb {
-  background: #0653b2;
+  background: #A95C3A;
   border-radius: 5px;
 }
 
-/* Responsive adjustments */
+/* Responsive Design */
 @media (max-width: 900px) {
   .jdmatch-bg {
-    padding: 20px 5vw;
+    padding: 25px 6vw;
   }
 
   .jdmatch-title {
-    font-size: 2rem;
+    font-size: 2.1rem;
   }
 
   .jdmatch-top {
     flex-direction: column;
-    align-items: stretch; /* Changed for mobile stacking */
+    align-items: stretch;
   }
 
-  .jdmatch-upload, .jdmatch-jd {
+  .jdmatch-upload,
+  .jdmatch-jd {
     flex: 1 1 100%;
-    min-height: 300px;
+    margin-bottom: 20px;
   }
 }
 
 @media (max-width: 600px) {
   .jdmatch-title {
-    font-size: 1.6rem;
+    font-size: 1.8rem;
   }
 
   .jdmatch-match-btn {
-    padding: 10px 30px;
+    padding: 12px 30px;
     font-size: 1rem;
   }
+
+  .jdmatch-result-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .jdmatch-label {
+    align-self: flex-end;
+  }
+}
+/* --------- Subheadings inside feedback box --------- */
+
+.feedback-subheading {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-top: 18px;
+  margin-bottom: 10px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  display: inline-block;
+  letter-spacing: 0.3px;
+}
+
+.feedback-subheading.strengths {
+  background: rgba(90, 123, 127, 0.1);
+  color: #5A7B7F;
+  border-left: 5px solid #5A7B7F;
+}
+
+.feedback-subheading.improvements {
+  background: rgba(169, 92, 58, 0.12);
+  color: #A95C3A;
+  border-left: 5px solid #A95C3A;
+}
+
+.feedback-subheading.suggestions {
+  background: rgba(61, 53, 46, 0.08);
+  color: #3D352E;
+  border-left: 5px solid #3D352E;
 }

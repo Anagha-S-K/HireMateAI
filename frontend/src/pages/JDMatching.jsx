@@ -1,10 +1,13 @@
 import React, { useState } from "react";
-import * as pdfjsLib from "pdfjs-dist/build/pdf";
-import mammoth from "mammoth"; // Import mammoth for DOCX parsing
+import { useNavigate } from "react-router-dom";
+import * as pdfjsLib from "pdfjs-dist";
+import mammoth from "mammoth";
 import "./JDMatching.css";
-import { useNavigate } from 'react-router-dom';  
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
 
 const getMatchLabel = (score) => {
   if (score >= 90) return "Perfect Match";
@@ -28,58 +31,58 @@ export default function JDMatching() {
   const extractTextFromPDF = async (file) => {
     try {
       const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       let fullText = "";
-      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
-        const pageText = textContent.items.map(item => item.str).join(" ");
-        fullText += pageText + "\n";
+        const text = textContent.items.map((item) => item.str).join(" ");
+        fullText += text + "\n";
       }
-      console.log("Extracted resume text:", fullText); // Debug log
       return fullText;
-    } catch (error) {
-      console.error("PDF extraction error:", error);
-      throw new Error("Failed to extract text from PDF.");
+    } catch (err) {
+      console.error("PDF extraction error:", err);
+      throw new Error("Failed to read PDF file.");
     }
   };
 
   const extractTextFromDOCX = async (file) => {
     try {
       const arrayBuffer = await file.arrayBuffer();
-      const result = await mammoth.extractRawText({ arrayBuffer });
-      const text = result.value;
-      console.log("Extracted DOCX text:", text); // Debug log
-      return text;
-    } catch (error) {
-      console.error("DOCX extraction error:", error);
-      throw new Error("Failed to extract text from DOCX.");
+      const { value } = await mammoth.extractRawText({ arrayBuffer });
+      return value;
+    } catch (err) {
+      console.error("DOCX extraction error:", err);
+      throw new Error("Failed to read Word file.");
     }
   };
 
   const handleFileChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
+
     setLoadingResume(true);
-    setScore(null);
-    setFeedback([]);
-    setResumeText("");
+    setResumeName(file.name);
     setErrorMessage("");
+    setResumeText("");
+
     try {
-      setResumeName(file.name);
       if (file.type === "application/pdf") {
         const text = await extractTextFromPDF(file);
         setResumeText(text);
-      } else if (file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || file.name.endsWith(".docx") || file.name.endsWith(".doc")) {
+      } else if (
+        file.type ===
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        file.name.endsWith(".docx") ||
+        file.name.endsWith(".doc")
+      ) {
         const text = await extractTextFromDOCX(file);
         setResumeText(text);
       } else {
-        alert("Unsupported file type. Please upload PDF or DOCX.");
-        setResumeText("");
+        alert("Unsupported file type. Please upload a PDF or Word file.");
       }
-    } catch (error) {
-      setErrorMessage(error.message || "Error extracting resume text. Please try another file.");
-      setResumeText("");
+    } catch (err) {
+      setErrorMessage(err.message);
     } finally {
       setLoadingResume(false);
     }
@@ -91,68 +94,84 @@ export default function JDMatching() {
     setScore(null);
     setFeedback([]);
     setErrorMessage("");
+
     try {
-      const response = await fetch("http://localhost:5000/match_jd", {
+      const res = await fetch("http://localhost:5000/match_jd", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume: resumeText, jd }),
       });
-      if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`);
-      }
-      const data = await response.json();
-      console.log("Backend response data:", data); // Debug log
 
-      // Check if result is an error string
-      if (typeof data.result === 'string' && data.result.startsWith("Error:")) {
-        throw new Error(data.result);
-      }
+      if (!res.ok) throw new Error("Server error. Try again.");
+      const data = await res.json();
 
-      // Attempt to parse as JSON, with fallback to extract JSON from string
       let result;
       try {
         result = JSON.parse(data.result);
-        console.log("Parsed result:", result); // Debug log
-      } catch (parseError) {
-        console.error("JSON Parse Error:", parseError);
-        // Fallback: Try to extract JSON object from the string (in case of extra text)
-        const jsonMatch = data.result.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          try {
-            result = JSON.parse(jsonMatch[0]);
-            console.log("Fallback parsed result:", result); // Debug log
-          } catch (fallbackError) {
-            throw new Error("Invalid response from AI - please try again.");
-          }
-        } else {
-          throw new Error("Invalid response from AI - please try again.");
-        }
+      } catch {
+        const match = data.result.match(/\{[\s\S]*\}/);
+        if (match) result = JSON.parse(match[0]);
+        else throw new Error("Invalid response format.");
       }
 
       setScore(result.score);
       setFeedback(result.feedback);
-    } catch (error) {
-      console.error("Error fetching match result:", error);
-      setErrorMessage(error.message || "Error analyzing resume. Please check your connection or try again.");
-      setScore(null);
-      setFeedback([]);
+    } catch (err) {
+      console.error(err);
+      setErrorMessage(err.message);
     } finally {
       setLoadingMatch(false);
     }
   };
 
+  // ✅ Categorize feedback lines automatically based on keywords
+  const categorizeFeedback = (feedbackList) => {
+    const categories = {
+      strengths: [],
+      improvements: [],
+      suggestions: [],
+    };
+
+    feedbackList.forEach((line) => {
+      const lower = line.toLowerCase();
+      if (
+        lower.includes("strength") ||
+        lower.includes("strong") ||
+        lower.includes("good at") ||
+        lower.includes("excel") ||
+        lower.includes("well in")
+      ) {
+        categories.strengths.push(line);
+      } else if (
+        lower.includes("lack") ||
+        lower.includes("need") ||
+        lower.includes("improve") ||
+        lower.includes("weak") ||
+        lower.includes("missing") ||
+        lower.includes("should add")
+      ) {
+        categories.improvements.push(line);
+      } else {
+        categories.suggestions.push(line);
+      }
+    });
+
+    return categories;
+  };
+
   return (
     <div className="jdmatch-bg">
-      
-      <div className="jdmatch-title">JOB DESCRIPTION MATCHING</div>
-      <button className="mock-back-btn" onClick={() => navigate('/select-option')}>
+      <button className="mock-back-btn" onClick={() => navigate("/select-option")}>
         Back
       </button>
 
+      <h1 className="jdmatch-title">JOB DESCRIPTION MATCHING</h1>
+
       <div className="jdmatch-top">
+        {/* Upload Box */}
         <div className="jdmatch-upload">
           <label htmlFor="resume-upload" className="jdmatch-upload-btn">
-            Upload your Resume <span>&#x1F4E5;</span>
+            Upload Resume <span>📤</span>
             <input
               id="resume-upload"
               type="file"
@@ -161,62 +180,98 @@ export default function JDMatching() {
               onChange={handleFileChange}
             />
           </label>
-          {loadingResume && (
-            <div className="loading-message">Reading resume...</div>
+
+          {loadingResume && <p className="loading-message">Reading resume...</p>}
+          {errorMessage && <p className="error-message">{errorMessage}</p>}
+
+          {resumeName && (
+            <div className="resume-file-name">
+              <strong>Uploaded File:</strong> {resumeName}
+            </div>
           )}
-          {errorMessage && (
-            <div className="error-message">{errorMessage}</div>
-          )}
-          <div className="jdmatch-box">
-            {resumeText ? (
-              <div className="jdmatch-resume-text">
-                {resumeText.substring(0, 300)}
-                {resumeText.length > 300 ? "..." : ""}
-              </div>
-            ) : (
-              <div className="jdmatch-placeholder">Resume preview appears here.</div>
-            )}
-          </div>
         </div>
 
+        {/* JD Input Box */}
         <div className="jdmatch-jd">
           <textarea
             className="jdmatch-jd-box"
             placeholder="Paste or type the Job Description here..."
             value={jd}
             onChange={(e) => setJD(e.target.value)}
+            rows="12"
           />
         </div>
       </div>
 
-      <div className="jdmatch-action">
+      {/* Match Button */}
+      <div className="jdmatch-match-container">
         <button
           className="jdmatch-match-btn"
           onClick={handleMatch}
-          disabled={loadingResume || loadingMatch || !resumeText || !jd}
+          disabled={loadingMatch || loadingResume || !resumeText || !jd}
         >
           {loadingMatch ? "Analyzing..." : "Match"}
         </button>
       </div>
 
-      <div className="jdmatch-result">
-        <div className="jdmatch-accuracy">
-          Accuracy: {score !== null ? <span>{score}%</span> : "__ %"}
-        </div>
-        <div className="jdmatch-label">
-          {score !== null ? getMatchLabel(score) : ""}
-        </div>
-      </div>
+      {/* Results */}
+      {score !== null && (
+        <div className="jdmatch-result-card">
+          <div className="jdmatch-result-header">
+            <div className="jdmatch-accuracy">
+              Accuracy: <span>{score}%</span>
+            </div>
+            <div className="jdmatch-label">{getMatchLabel(score)}</div>
+          </div>
 
-      <div className="jdmatch-feedback-box">
-        {score !== null && (
-          <ul>
-            {feedback.map((item, idx) => (
-              <li key={idx}>• {item}</li>
-            ))}
-          </ul>
-        )}
-      </div>
+          <div className="jdmatch-result-box">
+            {(() => {
+              const categorized = categorizeFeedback(feedback);
+
+              return (
+                <>
+                  {categorized.strengths.length > 0 && (
+                    <>
+                      <h4 className="feedback-subheading strengths">Strengths</h4>
+                      <ul>
+                        {categorized.strengths.map((item, idx) => (
+                          <li key={`strength-${idx}`}>{item}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+
+                  {categorized.improvements.length > 0 && (
+                    <>
+                      <h4 className="feedback-subheading improvements">
+                        Areas to Improve
+                      </h4>
+                      <ul>
+                        {categorized.improvements.map((item, idx) => (
+                          <li key={`improve-${idx}`}>{item}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+
+                  {categorized.suggestions.length > 0 && (
+                    <>
+                      <h4 className="feedback-subheading suggestions">
+                        Suggestions
+                      </h4>
+                      <ul>
+                        {categorized.suggestions.map((item, idx) => (
+                          <li key={`suggest-${idx}`}>{item}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
