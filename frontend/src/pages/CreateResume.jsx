@@ -222,7 +222,7 @@ const CreateResume = () => {
         </button>
 
         <div className="template-selection-container">
-          <h1 className="template-selection-title">Select a template</h1>
+          <h1 className="template-selection-title">SELECT A TEMPLATE</h1>
           <p className="template-selection-subtitle">Choose a template and start creating resume with us.</p>
           
           <div className="template-cards-grid">

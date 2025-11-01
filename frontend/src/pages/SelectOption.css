@@ -30,28 +30,47 @@
   max-width: 400px;
 }
 
+/* Matching Get Started Button Style */
 .options-list button {
-  background: #A95C3A; /* Changed */
-  color: #F9F5EE; /* Changed */
-  border: 3px solid #A95C3A; /* Added for hover consistency */
-  border-radius: 2rem;
-  padding: 1.5rem 3rem;
-  font-size: 1.3rem;
-  font-weight: 600;
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+  color: #A95C3A;
+  border: none;
+  border-bottom: 2px solid #A95C3A;
+  padding: 0.6em 0.8em;
+  font-family: 'Courier New', monospace;
+  font-size: 1.25rem;
+  font-weight: 500;
   cursor: pointer;
-  transition: all 0.3s ease;
-  /* Updated shadow to match accent color */
-  box-shadow: 0 6px 20px rgba(169, 92, 58, 0.3); 
+  transition: color 0.3s ease, letter-spacing 0.3s ease, transform 0.3s ease;
+}
+
+.options-list button::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  background: rgba(169, 91, 58, 0.257);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: width 0.5s ease, height 0.5s ease;
+  z-index: -1;
+}
+
+.options-list button:hover::after {
+  width: 180%;
+  height: 500%;
 }
 
 .options-list button:hover {
-  background: transparent; /* Changed */
-  color: #A95C3A; /* Changed */
-  border: 3px solid #A95C3A; /* Changed */
-  transform: translateY(-5px);
-  /* Updated shadow, slightly stronger */
-  box-shadow: 0 10px 30px rgba(169, 92, 58, 0.4); 
+  color: #3D352E;
+  letter-spacing: 1px;
+  transform: translateY(-2px);
 }
+
 .mock-back-btn {
   position: absolute;
   top: 30px;
@@ -65,8 +84,24 @@
   font-family: Courier New;
 }
 
+.mock-back-btn::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1.5px;
+  background-color: #A95C3A;
+  transition: width 0.3s ease;
+}
+
 .mock-back-btn:hover {
-  color: #A95C3A; /* Changed */
+  color: #A95C3A; /* Color transition */
+  transform: translateY(-2px);
+}
+
+.mock-back-btn:hover::after {
+  width: 100%;
 }
 
 .ai {

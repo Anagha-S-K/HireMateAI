@@ -305,7 +305,7 @@ function MockInterview() {
             className="mock-dropdown-btn mock-role-btn"
             onClick={() => setShowRoleDropdown(!showRoleDropdown)}
           >
-            {role || 'SELECT ROLE'} ▼
+            {role || 'Select Role'} ▼
           </button>
           
           {showRoleDropdown && (

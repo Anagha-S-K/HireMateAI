@@ -22,12 +22,13 @@ body, html, .jdmatch-bg {
 /* Title */
 .jdmatch-title {
   text-align: center;
-  font-size: 2.6rem;
-  font-weight: 700;
+  font-size: 2.3rem;
+  font-weight: 600;
   color: #A95C3A;
   letter-spacing: 1px;
-  margin-bottom: 40px;
-  margin-top: 10px;
+  margin-bottom: 50px;
+  margin-top: 5px;
+  font-family: Verdana, Geneva, Tahoma, sans-serif;
 }
 
 /* Top Section Layout */
