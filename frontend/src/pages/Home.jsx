@@ -57,20 +57,22 @@ export default function Home() {
         {/* --- TEAM SECTION --- */}
         <div className="team-section">
           <div className="team-card">
-            <img src="/images/anagha.jpg" alt="Anagha S K" />
+           
             <h3>Anagha S K</h3>
-            <p>Team Lead & UI Designer</p>
+            <p>Team Lead & UI/UX Developer</p>
           </div>
 
           <div className="team-card">
-            <img src="/images/isha.jpg" alt="Isha S" />
+            
             <h3>Isha S</h3>
+            <p>Model Research Lead</p>
             
           </div>
 
           <div className="team-card">
-            <img src="/images/jeshta.jpg" alt="Jeshta K" />
+            
             <h3>Jeshta K</h3>
+            <p>Backend Developer</p>
            
           </div>
         </div>

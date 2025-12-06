@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './MockInterview.css';
 
-// Helper function BEFORE the MockInterview component
+// Helper function BEFORE component (this is allowed)
 const formatFeedback = (feedbackText) => {
   try {
     let feedbackData;
@@ -13,20 +13,18 @@ const formatFeedback = (feedbackText) => {
         feedbackData = JSON.parse(jsonMatch[0]);
       }
     }
-    
+
     if (!feedbackData) return feedbackText;
-    
+
     let formatted = '';
-    
-    // Content Analysis
+
     if (feedbackData.content_analysis) {
       formatted += '<div class="feedback-section">';
       formatted += '<h4 class="feedback-title">📊 Content Analysis</h4>';
       formatted += `<p class="feedback-text">${feedbackData.content_analysis}</p>`;
       formatted += '</div>';
     }
-    
-    // Delivery Score
+
     if (feedbackData.delivery_score) {
       formatted += '<div class="feedback-section">';
       formatted += '<h4 class="feedback-title">🎯 Delivery Score</h4>';
@@ -34,37 +32,32 @@ const formatFeedback = (feedbackText) => {
       if (feedbackData.delivery_score.confidence) {
         formatted += `<div class="score-item"><strong>Confidence:</strong> ${feedbackData.delivery_score.confidence}/10</div>`;
       }
-      if (feedbackData.delivery_score.filler_words) {
-        formatted += `<div class="score-item"><strong>Filler Words:</strong> ${feedbackData.delivery_score.filler_words}</div>`;
-      }
       if (feedbackData.delivery_score.clarity) {
         formatted += `<div class="score-item"><strong>Clarity:</strong> ${feedbackData.delivery_score.clarity}</div>`;
       }
       formatted += '</div></div>';
     }
-    
-    // Confidence Suggestions
-    if (feedbackData.confidence_suggestions && feedbackData.confidence_suggestions.length > 0) {
+
+    if (feedbackData.confidence_suggestions?.length > 0) {
       formatted += '<div class="feedback-section">';
       formatted += '<h4 class="feedback-title">💡 Tips to Improve</h4>';
       formatted += '<ul class="suggestion-list">';
-      feedbackData.confidence_suggestions.forEach(suggestion => {
-        formatted += `<li class="suggestion-item">${suggestion}</li>`;
+      feedbackData.confidence_suggestions.forEach(s => {
+        formatted += `<li class="suggestion-item">${s}</li>`;
       });
       formatted += '</ul></div>';
     }
-    
-    // Example Answers
-    if (feedbackData.example_answers && feedbackData.example_answers.length > 0) {
+
+    if (feedbackData.example_answers?.length > 0) {
       formatted += '<div class="feedback-section">';
       formatted += '<h4 class="feedback-title">✨ Better Answer Examples</h4>';
       formatted += '<ul class="example-list">';
-      feedbackData.example_answers.forEach((example, index) => {
-        formatted += `<li class="example-item"><span class="example-number">Example ${index + 1}:</span> "${example}"</li>`;
+      feedbackData.example_answers.forEach((ex, idx) => {
+        formatted += `<li class="example-item"><span class="example-number">Example ${idx + 1}:</span> "${ex}"</li>`;
       });
       formatted += '</ul></div>';
     }
-    
+
     return formatted;
   } catch (err) {
     console.error('Error formatting feedback:', err);
@@ -74,6 +67,11 @@ const formatFeedback = (feedbackText) => {
 
 function MockInterview() {
   const navigate = useNavigate();
+
+  // ✔ Moved inside component (correct)
+  const [allAnswers, setAllAnswers] = useState({});
+  const [allFeedback, setAllFeedback] = useState({});
+
   const [type, setType] = useState('');
   const [role, setRole] = useState('');
   const [questions, setQuestions] = useState([]);
@@ -85,52 +83,21 @@ function MockInterview() {
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
   const recognition = useRef(null);
   const finalTranscript = useRef('');
+  const [animateBox, setAnimateBox] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+
 
   const technicalRoles = {
-    'Software Development': [
-      'Frontend Engineer',
-      'Backend Engineer',
-      'Full Stack Engineer',
-      'Mobile Engineer (iOS)',
-      'Mobile Engineer (Android)',
-      'Game Developer',
-      'Web Developer',
-      'React Developer',
-      '.NET Developer',
-      'Java Developer',
-      'Python Developer',
-      'C# Developer',
-      'C++ Developer'
-    ],
-    'QA & Testing': [
-      'QA Engineer',
-      'Software Engineer in Test (SET)',
-      'Software Development Engineer in Test (SDET)'
-    ],
-    'DevOps & Cloud': [
-      'DevOps Engineer',
-      'Cloud Architect',
-      'AWS Solutions Architect',
-      'Azure DevOps Engineer'
-    ],
-    'Data & Analytics': [
-      'Data Engineer',
-      'Data Scientist',
-      'Data Analyst',
-      'Big Data Engineer',
-      'Business Intelligence Analyst'
-    ],
-    'AI & Machine Learning': [
-      'Machine Learning Engineer',
-      'AI Engineer',
-      'Deep Learning Engineer'
-    ],
-    'Design & UX': [
-      'UI/UX Designer',
-      'Frontend Designer'
-    ]
+    'Software Development': ['Frontend Engineer', 'Backend Engineer', 'Full Stack Engineer', 'Mobile Engineer (iOS)', 'Mobile Engineer (Android)', 'Game Developer', 'Web Developer', 'React Developer', '.NET Developer', 'Java Developer', 'Python Developer', 'C# Developer', 'C++ Developer'],
+    'QA & Testing': ['QA Engineer', 'Software Engineer in Test (SET)', 'Software Development Engineer in Test (SDET)'],
+    'DevOps & Cloud': ['DevOps Engineer', 'Cloud Architect', 'AWS Solutions Architect', 'Azure DevOps Engineer'],
+    'Data & Analytics': ['Data Engineer', 'Data Scientist', 'Data Analyst', 'Big Data Engineer', 'Business Intelligence Analyst'],
+    'AI & Machine Learning': ['Machine Learning Engineer', 'AI Engineer', 'Deep Learning Engineer'],
+    'Design & UX': ['UI/UX Designer', 'Frontend Designer']
   };
 
+  // Speech recognition setup
   useEffect(() => {
     if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
       recognition.current = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
@@ -140,17 +107,17 @@ function MockInterview() {
 
       recognition.current.onresult = (e) => {
         let interimTranscript = '';
-        
+
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const transcript = e.results[i][0].transcript;
-          
+
           if (e.results[i].isFinal) {
             finalTranscript.current += transcript + ' ';
           } else {
             interimTranscript += transcript;
           }
         }
-        
+
         setAnswer(finalTranscript.current + interimTranscript);
       };
 
@@ -166,64 +133,55 @@ function MockInterview() {
           try {
             recognition.current.start();
           } catch (err) {
-            console.error('Error restarting recognition:', err);
+            console.error('Restarting recognition error:', err);
           }
         }
       };
     }
   }, [isListening]);
 
+  // Fetch 5 questions
   useEffect(() => {
-    if (!type) {
-      return;
-    }
+    if (!type) return;
+    if (type === 'Technical' && !role) return;
 
-    if (type === 'Technical' && !role) {
-      return;
-    }
-
-    axios.post('http://localhost:5000/generate_interview_questions', { 
-      type, 
-      role: type === 'Technical' ? role : '' 
+    axios.post('http://localhost:5000/generate_interview_questions', {
+      type,
+      role: type === 'Technical' ? role : '',
+      count: 5
     })
-      .then(res => {
-        if (res.data.questions && Array.isArray(res.data.questions)) {
-          setQuestions(res.data.questions);
-          setCurrentQuestion(0);
-        }
-      })
-      .catch(err => {
-        console.error('Error generating questions:', err);
-      });
+    .then(res => {
+      if (Array.isArray(res.data.questions)) {
+        setQuestions(res.data.questions);
+        setCurrentQuestion(0);
+        setAnswer('');
+        setFeedback('');
+        finalTranscript.current = '';
+      }
+    })
+    .catch(err => console.error('Error generating questions:', err));
   }, [type, role]);
 
   const startListening = () => {
     finalTranscript.current = answer;
     setIsListening(true);
-    
-    if (recognition.current) {
-      try {
-        recognition.current.start();
-      } catch (err) {
-        console.log('Recognition already started');
-      }
-    }
+
+    try { recognition.current.start(); }
+    catch { console.log('Recognition already running'); }
   };
 
   const stopListening = () => {
     setIsListening(false);
-    if (recognition.current) {
-      try {
-        recognition.current.stop();
-      } catch (err) {
-        console.error('Error stopping recognition:', err);
-      }
-    }
+    try { recognition.current.stop(); }
+    catch { console.error('Stop error'); }
   };
 
+  // Analyze + store all answers + all feedback
   const analyze = async () => {
     if (!answer.trim()) return;
-    
+  
+    setIsAnalyzing(true);
+  
     try {
       const res = await axios.post('http://localhost:5000/analyze_interview', {
         answer: answer.trim(),
@@ -231,40 +189,36 @@ function MockInterview() {
         type,
         role
       });
+  
+      setAllAnswers(prev => ({
+        ...prev,
+        [currentQuestion]: answer.trim()
+      }));
+  
+      setAllFeedback(prev => ({
+        ...prev,
+        [currentQuestion]: res.data.feedback
+      }));
+  
       setFeedback(res.data.feedback);
-      
-      setTimeout(() => {
-        if (currentQuestion < questions.length - 1) {
-          setCurrentQuestion(currentQuestion + 1);
-          setAnswer('');
-          finalTranscript.current = '';
-          setFeedback('');
-        }
-      }, 5000);
+  
     } catch (err) {
       console.error('Error analyzing answer:', err);
     }
+  
+    setIsAnalyzing(false);
   };
+  
 
-  const handleTypeSelect = (selectedType) => {
-    setType(selectedType);
-    setRole('');
-    setQuestions([]);
-    setFeedback('');
-    setAnswer('');
-    finalTranscript.current = '';
-    setCurrentQuestion(0);
-    setShowDropdown(false);
-  };
-
-  const handleRoleSelect = (selectedRole) => {
-    setRole(selectedRole);
-    setShowRoleDropdown(false);
-    setQuestions([]);
-    setFeedback('');
-    setAnswer('');
-    finalTranscript.current = '';
-    setCurrentQuestion(0);
+  // Navigation: load stored answers & feedback
+  const goTo = (index) => {
+    setAnimateBox(false);
+    setTimeout(() => setAnimateBox(true), 10);  // START ANIMATION
+    setTimeout(() => setAnimateBox(false), 350);  // END ANIMATION
+    setCurrentQuestion(index);
+    setAnswer(allAnswers[index] || "");
+    setFeedback(allFeedback[index] || "");
+    finalTranscript.current = allAnswers[index] || "";
   };
 
   return (
@@ -276,6 +230,8 @@ function MockInterview() {
 
       <h1 className="mock-title">MOCK INTERVIEW</h1>
 
+      {/* Type Dropdown */}
+      
       <div className="mock-dropdown-container">
         <button 
           className="mock-dropdown-btn"
@@ -283,22 +239,30 @@ function MockInterview() {
         >
           {type || 'SELECT TYPE'} ▼
         </button>
-        
-        {showDropdown && (
-          <div className="mock-dropdown-menu">
-            <div className="mock-dropdown-item" onClick={() => handleTypeSelect('Technical')}>
-              Technical
-            </div>
-            <div className="mock-dropdown-item" onClick={() => handleTypeSelect('Behavioral')}>
-              Behavioral
-            </div>
-            <div className="mock-dropdown-item" onClick={() => handleTypeSelect('HR')}>
-              HR
-            </div>
-          </div>
-        )}
-      </div>
 
+        
+    {showDropdown && (
+      <div className="mock-dropdown-menu">
+        <div 
+          className="mock-dropdown-item" 
+          onClick={() => { setType('Technical'); setShowDropdown(false); }}
+        >Technical</div>
+
+        <div 
+          className="mock-dropdown-item" 
+          onClick={() => { setType('Behavioral'); setShowDropdown(false); }}
+        >Behavioral</div>
+
+        <div 
+          className="mock-dropdown-item" 
+          onClick={() => { setType('HR'); setShowDropdown(false); }}
+        >HR</div>
+      </div>
+    )}
+
+  </div>
+
+      {/* Role Dropdown */}
       {type === 'Technical' && (
         <div className="mock-dropdown-container">
           <button 
@@ -307,19 +271,23 @@ function MockInterview() {
           >
             {role || 'Select Role'} ▼
           </button>
-          
+
           {showRoleDropdown && (
             <div className="mock-dropdown-menu mock-role-menu">
               {Object.entries(technicalRoles).map(([category, roles]) => (
                 <div key={category} className="mock-role-category">
                   <div className="mock-category-title">{category}</div>
-                  {roles.map((roleName) => (
+                  {roles.map(r => (
                     <div 
-                      key={roleName}
+                      key={r}
                       className="mock-dropdown-item mock-role-item"
-                      onClick={() => handleRoleSelect(roleName)}
+                      onClick={() => {
+                        setRole(r);
+                        setShowRoleDropdown(false);   // CLOSE ROLE DROPDOWN
+                      }}
+                      
                     >
-                      {roleName}
+                      {r}
                     </div>
                   ))}
                 </div>
@@ -329,65 +297,91 @@ function MockInterview() {
         </div>
       )}
 
-      <div className="mock-content-box">
-        <div className="mock-section">
-          <h3 className="mock-section-title">Question:</h3>
-          <div className="mock-question-text">
-            {questions.length > 0 
-              ? questions[currentQuestion] 
-              : type === 'Technical' && !role
-                ? 'Please select a role to generate questions...'
-                : !type
-                  ? 'Select a type to begin...'
-                  : 'Generating questions...'}
+      {/* Question + Answer UI with Navigation */}
+      {true && (
+
+        <div className="mock-card-align">
+          <div className="mock-side-nav">
+            <button 
+              className="mock-speak-btn prev-btn"
+              disabled={currentQuestion === 0}
+              onClick={() => goTo(currentQuestion - 1)}
+            >
+              Previous
+            </button>
+
+            <div className={`mock-content-box ${animateBox ? 'flip-card' : ''}`}>
+              <div className="mock-section">
+                <h3 className="mock-section-title">Question:</h3>
+                <div className="mock-question-text">
+                {!type
+  ? "Please select a type to begin your mock interview."
+  : questions.length === 0
+    ? "Loading..."
+    : questions[currentQuestion]
+}
+
+                </div>
+              </div>
+
+              <div className="mock-controls">
+                <button 
+                  className="mock-speak-btn"
+                  onClick={isListening ? stopListening : startListening}
+                  disabled={!questions.length}
+                >
+                  {isListening ? 'STOP SPEAKING' : 'SPEAK ANSWER'}
+                </button>
+              </div>
+
+              <div className="mock-section">
+                <h3 className="mock-section-title">Your Answer:</h3>
+                <div className="mock-answer-box">
+                  {answer || (isListening ? 'Listening...' : 'Click "Speak Answer" to start')}
+                </div>
+              </div>
+
+              <div className="mock-analyze-container">
+                <button 
+                  className="mock-analyze-btn"
+                  onClick={analyze}
+                  disabled={!answer.trim()}
+                >
+                  {isAnalyzing ? 'ANALYZING YOUR ANSWER...' : 'ANALYZE YOUR ANSWER'}
+                </button>
+              </div>
+
+              <div className="mock-section">
+                <h3 className="mock-section-title">Feedback:</h3>
+                <div 
+                  className="mock-feedback-box"
+                  dangerouslySetInnerHTML={{ 
+                    __html: feedback 
+                      ? formatFeedback(feedback) 
+                      : '<p style="color:#666;font-style:italic;">Analysis will appear here...</p>' 
+                  }}
+                />
+              </div>
+            </div>
+
+            <button 
+              className="mock-speak-btn next-btn"
+              disabled={currentQuestion === questions.length - 1}
+              onClick={() => goTo(currentQuestion + 1)}
+            >
+              Next
+            </button>
           </div>
         </div>
+      )}
 
-        <div className="mock-controls">
-          <button 
-            className="mock-speak-btn"
-            onClick={isListening ? stopListening : startListening}
-            disabled={!questions.length}
-          >
-            {isListening ? 'STOP SPEAKING' : 'SPEAK ANSWER'}
-          </button>
-        </div>
-
-        <div className="mock-section">
-          <h3 className="mock-section-title">Your Answer:</h3>
-          <div className="mock-answer-box">
-            {answer || (isListening ? 'Listening...' : 'Click "Speak Answer" to start recording')}
-          </div>
-        </div>
-
-        <div className="mock-analyze-container">
-          <button 
-            className="mock-analyze-btn"
-            onClick={analyze}
-            disabled={!answer.trim()}
-          >
-            ANALYZE YOUR ANSWER
-          </button>
-        </div>
-
-        <div className="mock-section">
-          <h3 className="mock-section-title">Feedback:</h3>
-          <div 
-            className="mock-feedback-box"
-            dangerouslySetInnerHTML={{ 
-              __html: feedback 
-                ? formatFeedback(feedback) 
-                : '<p style="color: #666; font-style: italic;">Analysis will appear here after you submit your answer...</p>' 
-            }}
-          />
-        </div>
-      </div>
-
+      {/* Progress Bar */}
       {questions.length > 0 && (
         <div className="mock-progress">
           Question {currentQuestion + 1} of {questions.length}
         </div>
       )}
+
     </div>
   );
 }

@@ -236,8 +236,34 @@ const CreateResume = () => {
                   {template.id === 'classic' ? (
                     <div className="classic-preview">
                       <div className="preview-header">FIRST LAST</div>
-                      <div className="preview-contact">+91 1234567890 • firstlast@gmail.com • LinkedIn • GitHub</div>
+                       <div className="preview-contact">
+  {formData.phone && `${formData.phone} • `}
+  {formData.email && (
+    <a href={`mailto:${formData.email}`} target="_blank" rel="noopener noreferrer">
+      {formData.email}
+    </a>
+  )}
+  {formData.linkedin && (
+    <>
+      {" • "}
+      <a href={formData.linkedin} target="_blank" rel="noopener noreferrer">
+        LinkedIn
+      </a>
+    </>
+  )}
+  {formData.github && (
+    <>
+      {" • "}
+      <a href={formData.github} target="_blank" rel="noopener noreferrer">
+        GitHub
+      </a>
+    </>
+  )}
+</div>
+
                       <div className="preview-section-title">Education</div>
+                      <div className="preview-divider"></div>
+
                       <div className="preview-content">
                         <div className="preview-bold">University Name</div>
                         <div>Bachelor of Engineering in Computer Science | CGPA: 8.5/10</div>
@@ -314,567 +340,807 @@ const CreateResume = () => {
   }
 
   // Main Editing Screen with Split View
-  return (
-    <div className="resume-bg-split" onMouseUp={handleTextSelection}>
-      <div className="split-container">
-        {/* LEFT SIDE - Form */}
-        <div className="form-side">
-          <div className="form-header-fixed">
-  
-            
-            <div className="form-actions">
-              <button className="change-template-btn" onClick={() => setCurrentStep('template-selection')}>
-                Change Template
-              </button>
-              <button className="download-btn" onClick={handleDownloadResume}>
-                Download ↓
-              </button>
-            </div>
+return (
+  <div className="resume-bg-split" onMouseUp={handleTextSelection}>
+    <div className="split-container">
+      {/* LEFT SIDE - Form */}
+      <div className="form-side">
+        <div className="form-header-fixed">
+          <div className="form-actions">
+            <button
+              className="change-template-btn"
+              onClick={() => setCurrentStep('template-selection')}
+            >
+              Change Template
+            </button>
+            <button className="download-btn" onClick={handleDownloadResume}>
+              Download ↓
+            </button>
           </div>
+        </div>
 
-          <div className="form-tabs">
-            <button className="tab-btn active">Resume Details</button>
-          </div>
+        <div className="form-tabs">
+          <button className="tab-btn active">Resume Details</button>
+        </div>
 
-          {/* AI Enhancement Section - Only shows when text is selected */}
-          {selectedText && (
-            <div className="enhance-section-fixed">
-              <div className="enhance-box-compact">
-                <div className="enhance-header">
-                  <h4>✨ Enhance with AI</h4>
-                  <button 
-                    className="close-enhance-btn"
+        {/* AI Enhancement Section - Only shows when text is selected */}
+        {selectedText && (
+          <div className="enhance-section-fixed">
+            <div className="enhance-box-compact">
+              <div className="enhance-header">
+                <h4>✨ Enhance with AI</h4>
+                <button
+                  className="close-enhance-btn"
+                  onClick={() => {
+                    setSelectedText('');
+                    setEnhancedText('');
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+              <p className="selected-text-compact">
+                "{selectedText.substring(0, 60)}..."
+              </p>
+              <div className="enhance-actions">
+                <button
+                  className="enhance-btn-compact"
+                  onClick={handleEnhanceWithAI}
+                  disabled={isEnhancing}
+                >
+                  {isEnhancing ? 'Enhancing...' : 'Enhance'}
+                </button>
+              </div>
+              {enhancedText && (
+                <div className="enhanced-result-compact">
+                  <p>{enhancedText}</p>
+                  <button
+                    className="copy-enhanced-btn"
                     onClick={() => {
-                      setSelectedText('');
+                      navigator.clipboard.writeText(enhancedText);
+                      alert('Copied to clipboard!');
                       setEnhancedText('');
+                      setSelectedText('');
                     }}
                   >
-                    ×
+                    Copy
                   </button>
                 </div>
-                <p className="selected-text-compact">"{selectedText.substring(0, 60)}..."</p>
-                <div className="enhance-actions">
-                  <button 
-                    className="enhance-btn-compact"
-                    onClick={handleEnhanceWithAI}
-                    disabled={isEnhancing}
-                  >
-                    {isEnhancing ? 'Enhancing...' : 'Enhance'}
-                  </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <div className="form-content-scrollable">
+          {/* Personal Info */}
+          <div className="form-section-collapsible">
+            <div className="section-header-collapsible">
+              <span className="section-icon">👤</span>
+              <h2>Personal Info</h2>
+            </div>
+            <div className="section-content">
+              <div className="input-row">
+                <div className="input-group">
+                  <label>First Name</label>
+                  <input
+                    type="text"
+                    value={formData.firstName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, firstName: e.target.value })
+                    }
+                    placeholder="First Name"
+                  />
                 </div>
-                {enhancedText && (
-                  <div className="enhanced-result-compact">
-                    <p>{enhancedText}</p>
-                    <button 
-                      className="copy-enhanced-btn"
-                      onClick={() => {
-                        navigator.clipboard.writeText(enhancedText);
-                        alert('Copied to clipboard!');
-                        setEnhancedText('');
-                        setSelectedText('');
-                      }}
+                <div className="input-group">
+                  <label>Last Name</label>
+                  <input
+                    type="text"
+                    value={formData.lastName}
+                    onChange={(e) =>
+                      setFormData({ ...formData, lastName: e.target.value })
+                    }
+                    placeholder="Last Name"
+                  />
+                </div>
+              </div>
+              <div className="input-row">
+                <div className="input-group">
+                  <label>Email</label>
+                  <input
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
+                    placeholder="firstlast@gmail.com"
+                  />
+                </div>
+                <div className="input-group">
+                  <label>Phone</label>
+                  <input
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) =>
+                      setFormData({ ...formData, phone: e.target.value })
+                    }
+                    placeholder="+91 1234567890"
+                  />
+                </div>
+              </div>
+              <div className="input-group full-width">
+                <label>Location</label>
+                <input
+                  type="text"
+                  value={formData.location}
+                  onChange={(e) =>
+                    setFormData({ ...formData, location: e.target.value })
+                  }
+                  placeholder="City, State"
+                />
+              </div>
+              <div className="input-row">
+                <div className="input-group">
+                  <label>LinkedIn</label>
+                  <input
+                    type="url"
+                    value={formData.linkedin}
+                    onChange={(e) =>
+                      setFormData({ ...formData, linkedin: e.target.value })
+                    }
+                    placeholder="LinkedIn"
+                  />
+                </div>
+                <div className="input-group">
+                  <label>GitHub</label>
+                  <input
+                    type="url"
+                    value={formData.github}
+                    onChange={(e) =>
+                      setFormData({ ...formData, github: e.target.value })
+                    }
+                    placeholder="GitHub"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Education */}
+          <div className="form-section-collapsible">
+            <div className="section-header-collapsible">
+              <span className="section-icon">🎓</span>
+              <h2>Education</h2>
+              <button
+                className="add-section-btn"
+                onClick={() =>
+                  addItem('education', {
+                    institution: '',
+                    degree: '',
+                    field: '',
+                    gpa: '',
+                    startDate: '',
+                    endDate: '',
+                    location: '',
+                  })
+                }
+                type="button"
+              >
+                + Add
+              </button>
+            </div>
+            <div className="section-content">
+              {formData.education.map((edu, idx) => (
+                <div key={idx} className="subsection-item">
+                  {formData.education.length > 1 && (
+                    <button
+                      className="remove-subsection-btn"
+                      onClick={() => removeItem('education', idx)}
+                      type="button"
                     >
-                      Copy
+                      🗑️
+                    </button>
+                  )}
+                  <div className="input-group full-width">
+                    <label>Institution</label>
+                    <input
+                      type="text"
+                      value={edu.institution}
+                      onChange={(e) =>
+                        handleInputChange(
+                          'education',
+                          idx,
+                          'institution',
+                          e.target.value
+                        )
+                      }
+                      placeholder="University Name"
+                    />
+                  </div>
+                  <div className="input-row">
+                    <div className="input-group">
+                      <label>Degree</label>
+                      <input
+                        type="text"
+                        value={edu.degree}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'education',
+                            idx,
+                            'degree',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Bachelor of Engineering"
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label>Field of Study</label>
+                      <input
+                        type="text"
+                        value={edu.field}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'education',
+                            idx,
+                            'field',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Computer Science"
+                      />
+                    </div>
+                  </div>
+                  <div className="input-row">
+                    <div className="input-group">
+                      <label>Location</label>
+                      <input
+                        type="text"
+                        value={edu.location}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'education',
+                            idx,
+                            'location',
+                            e.target.value
+                          )
+                        }
+                        placeholder="City"
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label>CGPA/GPA (optional)</label>
+                      <input
+                        type="text"
+                        value={edu.gpa}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'education',
+                            idx,
+                            'gpa',
+                            e.target.value
+                          )
+                        }
+                        placeholder="8.5/10"
+                      />
+                    </div>
+                  </div>
+                  <div className="input-row">
+                    <div className="input-group">
+                      <label>Start Date</label>
+                      <input
+                        type="month"
+                        value={edu.startDate}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'education',
+                            idx,
+                            'startDate',
+                            e.target.value
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label>End Date</label>
+                      <input
+                        type="month"
+                        value={edu.endDate}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'education',
+                            idx,
+                            'endDate',
+                            e.target.value
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Experience */}
+          <div className="form-section-collapsible">
+            <div className="section-header-collapsible">
+              <span className="section-icon">💼</span>
+              <h2>Experience</h2>
+              <button
+                className="add-section-btn"
+                onClick={() =>
+                  addItem('experience', {
+                    company: '',
+                    position: '',
+                    startDate: '',
+                    endDate: '',
+                    location: '',
+                    responsibilities: [''],
+                  })
+                }
+                type="button"
+              >
+                + Add
+              </button>
+            </div>
+            <div className="section-content">
+              {formData.experience.map((exp, idx) => (
+                <div key={idx} className="subsection-item">
+                  {formData.experience.length > 1 && (
+                    <button
+                      className="remove-subsection-btn"
+                      onClick={() => removeItem('experience', idx)}
+                      type="button"
+                    >
+                      🗑️
+                    </button>
+                  )}
+                  <div className="input-group full-width">
+                    <label>Company</label>
+                    <input
+                      type="text"
+                      value={exp.company}
+                      onChange={(e) =>
+                        handleInputChange(
+                          'experience',
+                          idx,
+                          'company',
+                          e.target.value
+                        )
+                      }
+                      placeholder="Company Name"
+                    />
+                  </div>
+                  <div className="input-row">
+                    <div className="input-group">
+                      <label>Position</label>
+                      <input
+                        type="text"
+                        value={exp.position}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'experience',
+                            idx,
+                            'position',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Software Engineer"
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label>Location</label>
+                      <input
+                        type="text"
+                        value={exp.location}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'experience',
+                            idx,
+                            'location',
+                            e.target.value
+                          )
+                        }
+                        placeholder="City"
+                      />
+                    </div>
+                  </div>
+                  <div className="input-row">
+                    <div className="input-group">
+                      <label>Start Date</label>
+                      <input
+                        type="month"
+                        value={exp.startDate}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'experience',
+                            idx,
+                            'startDate',
+                            e.target.value
+                          )
+                        }
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label>End Date (Leave empty for Present)</label>
+                      <input
+                        type="month"
+                        value={exp.endDate}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'experience',
+                            idx,
+                            'endDate',
+                            e.target.value
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                  <div className="responsibilities-list">
+                    <label>Responsibilities</label>
+                    {exp.responsibilities.map((resp, respIdx) => (
+                      <div key={respIdx} className="bullet-item">
+                        <textarea
+                          value={resp}
+                          onChange={(e) =>
+                            handleArrayFieldChange(
+                              'experience',
+                              idx,
+                              'responsibilities',
+                              respIdx,
+                              e.target.value
+                            )
+                          }
+                          placeholder="• Describe your achievement with quantified impact..."
+                          rows="2"
+                        />
+                        {exp.responsibilities.length > 1 && (
+                          <button
+                            className="remove-bullet-icon"
+                            onClick={() =>
+                              removeArrayField(
+                                'experience',
+                                idx,
+                                'responsibilities',
+                                respIdx
+                              )
+                            }
+                            type="button"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      className="add-bullet-link"
+                      onClick={() =>
+                        addArrayField('experience', idx, 'responsibilities')
+                      }
+                      type="button"
+                    >
+                      + Add Bullet Point
                     </button>
                   </div>
-                )}
-              </div>
+                </div>
+              ))}
             </div>
-          )}
+          </div>
 
-          <div className="form-content-scrollable">
-            {/* Personal Info */}
-            <div className="form-section-collapsible">
-              <div className="section-header-collapsible">
-                <span className="section-icon">👤</span>
-                <h2>Personal Info</h2>
-              </div>
-              <div className="section-content">
-                <div className="input-row">
-                  <div className="input-group">
-                    <label>First Name</label>
+          {/* Projects */}
+          <div className="form-section-collapsible">
+            <div className="section-header-collapsible">
+              <span className="section-icon">🚀</span>
+              <h2>Projects</h2>
+              <button
+                className="add-section-btn"
+                onClick={() =>
+                  addItem('projects', {
+                    name: '',
+                    technologies: '',
+                    link: '',
+                    description: [''],
+                  })
+                }
+                type="button"
+              >
+                + Add
+              </button>
+            </div>
+            <div className="section-content">
+              {formData.projects.map((proj, idx) => (
+                <div key={idx} className="subsection-item">
+                  {formData.projects.length > 1 && (
+                    <button
+                      className="remove-subsection-btn"
+                      onClick={() => removeItem('projects', idx)}
+                      type="button"
+                    >
+                      🗑️
+                    </button>
+                  )}
+                  <div className="input-row">
+                    <div className="input-group">
+                      <label>Project Name</label>
+                      <input
+                        type="text"
+                        value={proj.name}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'projects',
+                            idx,
+                            'name',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Project Title"
+                      />
+                    </div>
+                    <div className="input-group">
+                      <label>Link (optional)</label>
+                      <input
+                        type="text"
+                        value={proj.link}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'projects',
+                            idx,
+                            'link',
+                            e.target.value
+                          )
+                        }
+                        placeholder="GitHub / Demo Link"
+                      />
+                    </div>
+                  </div>
+                  <div className="input-group full-width">
+                    <label>Technologies Used</label>
                     <input
                       type="text"
-                      value={formData.firstName}
-                      onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                      placeholder="First Name"
+                      value={proj.technologies}
+                      onChange={(e) =>
+                        handleInputChange(
+                          'projects',
+                          idx,
+                          'technologies',
+                          e.target.value
+                        )
+                      }
+                      placeholder="Python, JavaScript, React"
                     />
                   </div>
-                  <div className="input-group">
-                    <label>Last Name</label>
+                  <div className="responsibilities-list">
+                    <label>Description</label>
+                    {proj.description.map((desc, descIdx) => (
+                      <div key={descIdx} className="bullet-item">
+                        <textarea
+                          value={desc}
+                          onChange={(e) =>
+                            handleArrayFieldChange(
+                              'projects',
+                              idx,
+                              'description',
+                              descIdx,
+                              e.target.value
+                            )
+                          }
+                          placeholder="• Project achievement or key feature..."
+                          rows="2"
+                        />
+                        {proj.description.length > 1 && (
+                          <button
+                            className="remove-bullet-icon"
+                            onClick={() =>
+                              removeArrayField(
+                                'projects',
+                                idx,
+                                'description',
+                                descIdx
+                              )
+                            }
+                            type="button"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      className="add-bullet-link"
+                      onClick={() =>
+                        addArrayField('projects', idx, 'description')
+                      }
+                      type="button"
+                    >
+                      + Add Description
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Skills */}
+          <div className="form-section-collapsible">
+            <div className="section-header-collapsible">
+              <span className="section-icon">⚡</span>
+              <h2>Technical Skills</h2>
+            </div>
+            <div className="section-content">
+              <div className="input-group full-width">
+                <label>Languages</label>
+                <input
+                  type="text"
+                  value={formData.skills.technical}
+                  onChange={(e) =>
+                    handleInputChange(
+                      'skills',
+                      null,
+                      'technical',
+                      e.target.value
+                    )
+                  }
+                  placeholder="Python, JavaScript, Java, SQL"
+                />
+              </div>
+              <div className="input-group full-width">
+                <label>Frameworks</label>
+                <input
+                  type="text"
+                  value={formData.skills.frameworks}
+                  onChange={(e) =>
+                    handleInputChange(
+                      'skills',
+                      null,
+                      'frameworks',
+                      e.target.value
+                    )
+                  }
+                  placeholder="React, Flask, Node.js, TensorFlow"
+                />
+              </div>
+              <div className="input-group full-width">
+                <label>Tools</label>
+                <input
+                  type="text"
+                  value={formData.skills.tools}
+                  onChange={(e) =>
+                    handleInputChange('skills', null, 'tools', e.target.value)
+                  }
+                  placeholder="VS Code, GitHub, Docker, AWS"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Certifications */}
+          <div className="form-section-collapsible">
+            <div className="section-header-collapsible">
+              <span className="section-icon">🏆</span>
+              <h2>Certifications</h2>
+              <button
+                className="add-section-btn"
+                onClick={() =>
+                  addItem('certifications', {
+                    name: '',
+                    issuer: '',
+                    date: '',
+                    credentialId: '',
+                  })
+                }
+                type="button"
+              >
+                + Add
+              </button>
+            </div>
+            <div className="section-content">
+              {formData.certifications.map((cert, idx) => (
+                <div key={idx} className="subsection-item">
+                  {formData.certifications.length > 1 && (
+                    <button
+                      className="remove-subsection-btn"
+                      onClick={() => removeItem('certifications', idx)}
+                      type="button"
+                    >
+                      🗑️
+                    </button>
+                  )}
+                  <div className="input-group full-width">
+                    <label>Certification Name</label>
                     <input
                       type="text"
-                      value={formData.lastName}
-                      onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                      placeholder="Last Name"
+                      value={cert.name}
+                      onChange={(e) =>
+                        handleInputChange(
+                          'certifications',
+                          idx,
+                          'name',
+                          e.target.value
+                        )
+                      }
+                      placeholder="AWS Certified Developer"
                     />
                   </div>
-                </div>
-                <div className="input-row">
-                  <div className="input-group">
-                    <label>Email</label>
-                    <input
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="firstlast@gmail.com"
-                    />
-                  </div>
-                  <div className="input-group">
-                    <label>Phone</label>
-                    <input
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="+91 1234567890"
-                    />
-                  </div>
-                </div>
-                <div className="input-group full-width">
-                  <label>Location</label>
-                  <input
-                    type="text"
-                    value={formData.location}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    placeholder="City, State"
-                  />
-                </div>
-                <div className="input-row">
-                  <div className="input-group">
-                    <label>LinkedIn</label>
-                    <input
-                      type="url"
-                      value={formData.linkedin}
-                      onChange={(e) => setFormData({ ...formData, linkedin: e.target.value })}
-                      placeholder="LinkedIn"
-                    />
-                  </div>
-                  <div className="input-group">
-                    <label>GitHub</label>
-                    <input
-                      type="url"
-                      value={formData.github}
-                      onChange={(e) => setFormData({ ...formData, github: e.target.value })}
-                      placeholder="GitHub"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Education */}
-            <div className="form-section-collapsible">
-              <div className="section-header-collapsible">
-                <span className="section-icon">🎓</span>
-                <h2>Education</h2>
-                <button 
-                  className="add-section-btn"
-                  onClick={() => addItem('education', {
-                    institution: '', degree: '', field: '', gpa: '',
-                    startDate: '', endDate: '', location: ''
-                  })}
-                >
-                  + Add
-                </button>
-              </div>
-              <div className="section-content">
-                {formData.education.map((edu, idx) => (
-                  <div key={idx} className="subsection-item">
-                    {formData.education.length > 1 && (
-                      <button 
-                        className="remove-subsection-btn"
-                        onClick={() => removeItem('education', idx)}
-                      >
-                        🗑️
-                      </button>
-                    )}
-                    <div className="input-group full-width">
-                      <label>Institution</label>
+                  <div className="input-row">
+                    <div className="input-group">
+                      <label>Issuing Organization</label>
                       <input
                         type="text"
-                        value={edu.institution}
-                        onChange={(e) => handleInputChange('education', idx, 'institution', e.target.value)}
-                        placeholder="University Name"
+                        value={cert.issuer}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'certifications',
+                            idx,
+                            'issuer',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Amazon Web Services"
                       />
                     </div>
-                    <div className="input-row">
-                      <div className="input-group">
-                        <label>Degree</label>
-                        <input
-                          type="text"
-                          value={edu.degree}
-                          onChange={(e) => handleInputChange('education', idx, 'degree', e.target.value)}
-                          placeholder="Bachelor of Engineering"
-                        />
-                      </div>
-                      <div className="input-group">
-                        <label>Field of Study</label>
-                        <input
-                          type="text"
-                          value={edu.field}
-                          onChange={(e) => handleInputChange('education', idx, 'field', e.target.value)}
-                          placeholder="Computer Science"
-                        />
-                      </div>
-                    </div>
-                    <div className="input-row">
-                      <div className="input-group">
-                        <label>Location</label>
-                        <input
-                          type="text"
-                          value={edu.location}
-                          onChange={(e) => handleInputChange('education', idx, 'location', e.target.value)}
-                          placeholder="City"
-                        />
-                      </div>
-                      <div className="input-group">
-                        <label>CGPA/GPA (optional)</label>
-                        <input
-                          type="text"
-                          value={edu.gpa}
-                          onChange={(e) => handleInputChange('education', idx, 'gpa', e.target.value)}
-                          placeholder="8.5/10"
-                        />
-                      </div>
-                    </div>
-                    <div className="input-row">
-                      <div className="input-group">
-                        <label>Start Date</label>
-                        <input
-                          type="month"
-                          value={edu.startDate}
-                          onChange={(e) => handleInputChange('education', idx, 'startDate', e.target.value)}
-                        />
-                      </div>
-                      <div className="input-group">
-                        <label>End Date</label>
-                        <input
-                          type="month"
-                          value={edu.endDate}
-                          onChange={(e) => handleInputChange('education', idx, 'endDate', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Experience */}
-            <div className="form-section-collapsible">
-              <div className="section-header-collapsible">
-                <span className="section-icon">💼</span>
-                <h2>Experience</h2>
-                <button 
-                  className="add-section-btn"
-                  onClick={() => addItem('experience', {
-                    company: '', position: '', startDate: '', endDate: '',
-                    location: '', responsibilities: ['']
-                  })}
-                >
-                  + Add
-                </button>
-              </div>
-              <div className="section-content">
-                {formData.experience.map((exp, idx) => (
-                  <div key={idx} className="subsection-item">
-                    {formData.experience.length > 1 && (
-                      <button 
-                        className="remove-subsection-btn"
-                        onClick={() => removeItem('experience', idx)}
-                      >
-                        🗑️
-                      </button>
-                    )}
-                    <div className="input-group full-width">
-                      <label>Company</label>
+                    <div className="input-group">
+                      <label>Date</label>
                       <input
-                        type="text"
-                        value={exp.company}
-                        onChange={(e) => handleInputChange('experience', idx, 'company', e.target.value)}
-                        placeholder="Company Name"
+                        type="month"
+                        value={cert.date}
+                        onChange={(e) =>
+                          handleInputChange(
+                            'certifications',
+                            idx,
+                            'date',
+                            e.target.value
+                          )
+                        }
                       />
                     </div>
-                    <div className="input-row">
-                      <div className="input-group">
-                        <label>Position</label>
-                        <input
-                          type="text"
-                          value={exp.position}
-                          onChange={(e) => handleInputChange('experience', idx, 'position', e.target.value)}
-                          placeholder="Software Engineer"
-                        />
-                      </div>
-                      <div className="input-group">
-                        <label>Location</label>
-                        <input
-                          type="text"
-                          value={exp.location}
-                          onChange={(e) => handleInputChange('experience', idx, 'location', e.target.value)}
-                          placeholder="City"
-                        />
-                      </div>
-                    </div>
-                    <div className="input-row">
-                      <div className="input-group">
-                        <label>Start Date</label>
-                        <input
-                          type="month"
-                          value={exp.startDate}
-                          onChange={(e) => handleInputChange('experience', idx, 'startDate', e.target.value)}
-                        />
-                      </div>
-                      <div className="input-group">
-                        <label>End Date (Leave empty for Present)</label>
-                        <input
-                          type="month"
-                          value={exp.endDate}
-                          onChange={(e) => handleInputChange('experience', idx, 'endDate', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                    <div className="responsibilities-list">
-                      <label>Responsibilities</label>
-                      {exp.responsibilities.map((resp, respIdx) => (
-                        <div key={respIdx} className="bullet-item">
-                          <textarea
-                            value={resp}
-                            onChange={(e) => handleArrayFieldChange('experience', idx, 'responsibilities', respIdx, e.target.value)}
-                            placeholder="• Describe your achievement with quantified impact..."
-                            rows="2"
-                          />
-                          {exp.responsibilities.length > 1 && (
-                            <button 
-                              className="remove-bullet-icon"
-                              onClick={() => removeArrayField('experience', idx, 'responsibilities', respIdx)}
-                            >
-                              ×
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      <button 
-                        className="add-bullet-link"
-                        onClick={() => addArrayField('experience', idx, 'responsibilities')}
-                      >
-                        + Add Bullet Point
-                      </button>
-                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Projects */}
-            <div className="form-section-collapsible">
-              <div className="section-header-collapsible">
-                <span className="section-icon">🚀</span>
-                <h2>Projects</h2>
-                <button 
-                  className="add-section-btn"
-                  onClick={() => addItem('projects', {
-                    name: '', technologies: '', link: '', description: ['']
-                  })}
-                >
-                  + Add
-                </button>
-              </div>
-              <div className="section-content">
-                {formData.projects.map((proj, idx) => (
-                  <div key={idx} className="subsection-item">
-                    {formData.projects.length > 1 && (
-                      <button 
-                        className="remove-subsection-btn"
-                        onClick={() => removeItem('projects', idx)}
-                      >
-                        🗑️
-                      </button>
-                    )}
-                    <div className="input-row">
-                      <div className="input-group">
-                        <label>Project Name</label>
-                        <input
-                          type="text"
-                          value={proj.name}
-                          onChange={(e) => handleInputChange('projects', idx, 'name', e.target.value)}
-                          placeholder="Project Title"
-                        />
-                      </div>
-                      <div className="input-group">
-                        <label>Link (optional)</label>
-                        <input
-                          type="text"
-                          value={proj.link}
-                          onChange={(e) => handleInputChange('projects', idx, 'link', e.target.value)}
-                          placeholder="GitHub / Demo Link"
-                        />
-                      </div>
-                    </div>
-                    <div className="input-group full-width">
-                      <label>Technologies Used</label>
-                      <input
-                        type="text"
-                        value={proj.technologies}
-                        onChange={(e) => handleInputChange('projects', idx, 'technologies', e.target.value)}
-                        placeholder="Python, JavaScript, React"
-                      />
-                    </div>
-                    <div className="responsibilities-list">
-                      <label>Description</label>
-                      {proj.description.map((desc, descIdx) => (
-                        <div key={descIdx} className="bullet-item">
-                          <textarea
-                            value={desc}
-                            onChange={(e) => handleArrayFieldChange('projects', idx, 'description', descIdx, e.target.value)}
-                            placeholder="• Project achievement or key feature..."
-                            rows="2"
-                          />
-                          {proj.description.length > 1 && (
-                            <button 
-                              className="remove-bullet-icon"
-                              onClick={() => removeArrayField('projects', idx, 'description', descIdx)}
-                            >
-                              ×
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                      <button 
-                        className="add-bullet-link"
-                        onClick={() => addArrayField('projects', idx, 'description')}
-                      >
-                        + Add Description
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Skills */}
-            <div className="form-section-collapsible">
-              <div className="section-header-collapsible">
-                <span className="section-icon">⚡</span>
-                <h2>Technical Skills</h2>
-              </div>
-              <div className="section-content">
-                <div className="input-group full-width">
-                  <label>Languages</label>
-                  <input
-                    type="text"
-                    value={formData.skills.technical}
-                    onChange={(e) => handleInputChange('skills', null, 'technical', e.target.value)}
-                    placeholder="Python, JavaScript, Java, SQL"
-                  />
                 </div>
-                <div className="input-group full-width">
-                  <label>Frameworks</label>
-                  <input
-                    type="text"
-                    value={formData.skills.frameworks}
-                    onChange={(e) => handleInputChange('skills', null, 'frameworks', e.target.value)}
-                    placeholder="React, Flask, Node.js, TensorFlow"
-                  />
-                </div>
-                <div className="input-group full-width">
-                  <label>Tools</label>
-                  <input
-                    type="text"
-                    value={formData.skills.tools}
-                    onChange={(e) => handleInputChange('skills', null, 'tools', e.target.value)}
-                    placeholder="VS Code, GitHub, Docker, AWS"
-                  />
-                </div>
-              </div>
+              ))}
             </div>
+          </div>
 
-            {/* Certifications */}
-            <div className="form-section-collapsible">
-              <div className="section-header-collapsible">
-                <span className="section-icon">🏆</span>
-                <h2>Certifications</h2>
-                <button 
-                  className="add-section-btn"
-                  onClick={() => addItem('certifications', {
-                    name: '', issuer: '', date: '', credentialId: ''
-                  })}
-                >
-                  + Add
-                </button>
-              </div>
-              <div className="section-content">
-                {formData.certifications.map((cert, idx) => (
-                  <div key={idx} className="subsection-item">
-                    {formData.certifications.length > 1 && (
-                      <button 
-                        className="remove-subsection-btn"
-                        onClick={() => removeItem('certifications', idx)}
-                      >
-                        🗑️
-                      </button>
-                    )}
-                    <div className="input-group full-width">
-                      <label>Certification Name</label>
-                      <input
-                        type="text"
-                        value={cert.name}
-                        onChange={(e) => handleInputChange('certifications', idx, 'name', e.target.value)}
-                        placeholder="AWS Certified Developer"
-                      />
-                    </div>
-                    <div className="input-row">
-                      <div className="input-group">
-                        <label>Issuing Organization</label>
-                        <input
-                          type="text"
-                          value={cert.issuer}
-                          onChange={(e) => handleInputChange('certifications', idx, 'issuer', e.target.value)}
-                          placeholder="Amazon Web Services"
-                        />
-                      </div>
-                      <div className="input-group">
-                        <label>Date</label>
-                        <input
-                          type="month"
-                          value={cert.date}
-                          onChange={(e) => handleInputChange('certifications', idx, 'date', e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+          {/* Leadership / Extracurricular - FORM ONLY (preview is in templates) */}
+          <div className="form-section-collapsible">
+            <div className="section-header-collapsible">
+              <span className="section-icon">⭐</span>
+              <h2>Leadership / Extracurricular</h2>
             </div>
-
-            {/* Leadership */}
-            <div className="form-section-collapsible">
-              <div className="section-header-collapsible">
-                <span className="section-icon">🎯</span>
-                <h2>Leadership / Extracurricular</h2>
-              </div>
-              <div className="section-content">
-                <div className="responsibilities-list">
+            <div className="section-content">
+              <div className="form-group">
+                <label>Leadership / Extracurricular</label>
+                <div className="bullet-section">
                   {formData.leadership.map((item, idx) => (
-                    <div key={idx} className="bullet-item">
+                    <div key={idx} className="bullet-input-wrapper">
                       <input
                         type="text"
                         value={item}
-                        onChange={(e) => handleArrayFieldChange('leadership', idx, null, idx, e.target.value)}
+                        onChange={(e) =>
+                          handleArrayChange(
+                            'leadership',
+                            idx,
+                            e.target.value
+                          )
+                        }
+                        className="bullet-input"
                         placeholder="Club Name • Role • Institution"
                       />
                       {formData.leadership.length > 1 && (
-                        <button 
+                        <button
                           className="remove-bullet-icon"
                           onClick={() => removeArrayField('leadership', idx)}
+                          type="button"
                         >
                           ×
                         </button>
                       )}
                     </div>
                   ))}
-                  <button 
+
+                  <button
                     className="add-bullet-link"
                     onClick={() => addArrayField('leadership')}
+                    type="button"
                   >
                     + Add Item
                   </button>
@@ -882,202 +1148,292 @@ const CreateResume = () => {
               </div>
             </div>
           </div>
+        </div>{/* end .form-content-scrollable */}
+      </div>{/* end .form-side */}
+
+      {/* RIGHT SIDE - Live Preview with Zoom Controls */}
+      <div className="preview-side">
+        <div className="preview-controls">
+          <button
+            className="zoom-btn"
+            onClick={handleZoomOut}
+            disabled={zoomLevel <= 0.4}
+            title="Zoom Out"
+            type="button"
+          >
+            −
+          </button>
+
+          <span className="zoom-level">{Math.round(zoomLevel * 100)}%</span>
+
+          <button
+            className="zoom-btn"
+            onClick={handleZoomIn}
+            disabled={zoomLevel >= 1.2}
+            title="Zoom In"
+            type="button"
+          >
+            +
+          </button>
+
+          <button
+            className="fit-btn"
+            onClick={handleFitToScreen}
+            title="Fit to Screen"
+            type="button"
+          >
+            Fit
+          </button>
         </div>
 
-        {/* RIGHT SIDE - Live Preview with Zoom Controls */}
-        <div className="preview-side">
-          <div className="preview-controls">
-            <button 
-              className="zoom-btn" 
-              onClick={handleZoomOut}
-              disabled={zoomLevel <= 0.4}
-              title="Zoom Out"
-            >
-              −
-            </button>
-            <span className="zoom-level">{Math.round(zoomLevel * 100)}%</span>
-            <button 
-              className="zoom-btn" 
-              onClick={handleZoomIn}
-              disabled={zoomLevel >= 1.2}
-              title="Zoom In"
-            >
-              +
-            </button>
-            <button 
-              className="fit-btn" 
-              onClick={handleFitToScreen}
-              title="Fit to Screen"
-            >
-              Fit
-            </button>
-          </div>
-          
-          <div className="preview-scroll-container">
-            <div 
-              className="preview-container" 
-              style={{ transform: `scale(${zoomLevel})` }}
-            >
-              <div className="preview-page">
-                {selectedTemplate === 'classic' ? (
-                  <ClassicResumePreview data={formData} formatDate={formatDate} />
-                ) : (
-                  <ModernResumePreview data={formData} formatDate={formatDate} />
-                )}
-              </div>
+        <div className="preview-scroll-container">
+          <div
+            className="preview-container"
+            style={{ transform: `scale(${zoomLevel})` }}
+          >
+            <div className="preview-page">
+              {selectedTemplate === 'classic' ? (
+                <ClassicResumePreview
+                  data={formData}
+                  formatDate={formatDate}
+                />
+              ) : (
+                <ModernResumePreview
+                  data={formData}
+                  formatDate={formatDate}
+                />
+              )}
             </div>
           </div>
         </div>
-      </div>
-    </div>
-  );
-};
+      </div>{/* end .preview-side */}
+    </div>{/* end .split-container */}
+  </div>
+); // end return
+}; // end CreateResume component
 
 // Classic Resume Preview Component
 const ClassicResumePreview = ({ data, formatDate }) => {
-  const displayName = data.firstName || data.lastName 
-    ? `${data.firstName || 'FIRST'} ${data.lastName || 'LAST'}`.toUpperCase()
-    : 'FIRST LAST';
-  
-  const contactParts = [
-    data.phone || '+91 1234567890',
-    data.email || 'firstlast@gmail.com'
-  ];
-  if (data.linkedin) contactParts.push('LinkedIn');
-  if (data.github) contactParts.push('GitHub');
+  const displayName =
+    data.firstName || data.lastName
+      ? `${data.firstName || 'FIRST'} ${data.lastName || 'LAST'}`.toUpperCase()
+      : 'FIRST LAST';
 
   return (
     <div className="resume-preview classic-template">
       {/* Header */}
       <div className="resume-header-classic">
         <h1 className="resume-name-classic">{displayName}</h1>
-        <div className="resume-contact-classic">{contactParts.join(' • ')}</div>
+
+        <div className="resume-contact-classic">
+          {data.phone && (
+            <a
+              href={`tel:${data.phone}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {data.phone}
+            </a>
+          )}
+
+          {data.email && (
+            <>
+              {' '}
+              • <a href={`mailto:${data.email}`}>{data.email}</a>
+            </>
+          )}
+
+          {data.linkedin && (
+            <>
+              {' '}
+              •{' '}
+              <a
+                href={data.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinkedIn
+              </a>
+            </>
+          )}
+
+          {data.github && (
+            <>
+              {' '}
+              •{' '}
+              <a
+                href={data.github}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub
+              </a>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Education */}
-      {data.education.some(edu => edu.institution) && (
+      {data.education.some((edu) => edu.institution) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview">Education</h2>
-          {data.education.filter(edu => edu.institution).map((edu, idx) => (
-            <div key={idx} className="section-item-preview">
-              <div className="item-title-preview">{edu.institution}</div>
-              <div className="item-subtitle-preview">
-                {edu.degree} {edu.field && `in ${edu.field}`} {edu.gpa && `| CGPA: ${edu.gpa}`}
+          {data.education
+            .filter((edu) => edu.institution)
+            .map((edu, idx) => (
+              <div key={idx} className="section-item-preview">
+                <div className="item-title-preview">{edu.institution}</div>
+                <div className="item-subtitle-preview">
+                  {edu.degree}{' '}
+                  {edu.field && `in ${edu.field}`}{' '}
+                  {edu.gpa && `| CGPA: ${edu.gpa}`}
+                </div>
+                {edu.location && (
+                  <div className="item-location-preview">{edu.location}</div>
+                )}
               </div>
-              {edu.location && <div className="item-location-preview">{edu.location}</div>}
-            </div>
-          ))}
+            ))}
         </div>
       )}
 
       {/* Experience */}
-      {data.experience.some(exp => exp.company) && (
+      {data.experience.some((exp) => exp.company) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview">Experience</h2>
-          {data.experience.filter(exp => exp.company).map((exp, idx) => (
-            <div key={idx} className="section-item-preview">
-              <div className="item-title-preview">{exp.company}</div>
-              <div className="item-subtitle-preview">
-                {exp.position || 'Position'} • {formatDate(exp.startDate)} – {exp.endDate ? formatDate(exp.endDate) : 'Present'}
+          {data.experience
+            .filter((exp) => exp.company)
+            .map((exp, idx) => (
+              <div key={idx} className="section-item-preview">
+                <div className="item-title-preview">{exp.company}</div>
+                <div className="item-subtitle-preview">
+                  {exp.position || 'Position'} • {formatDate(exp.startDate)} –{' '}
+                  {exp.endDate ? formatDate(exp.endDate) : 'Present'}
+                </div>
+                {exp.location && (
+                  <div className="item-location-preview">{exp.location}</div>
+                )}
+                {exp.responsibilities.some((r) => r.trim()) && (
+                  <ul className="bullet-list-preview">
+                    {exp.responsibilities
+                      .filter((r) => r.trim())
+                      .map((resp, ridx) => (
+                        <li key={ridx}>{resp}</li>
+                      ))}
+                  </ul>
+                )}
               </div>
-              {exp.location && <div className="item-location-preview">{exp.location}</div>}
-              {exp.responsibilities.some(r => r.trim()) && (
-                <ul className="bullet-list-preview">
-                  {exp.responsibilities.filter(r => r.trim()).map((resp, ridx) => (
-                    <li key={ridx}>{resp}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+            ))}
         </div>
       )}
 
       {/* Projects */}
-      {data.projects.some(proj => proj.name) && (
+      {data.projects.some((proj) => proj.name) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview">Projects</h2>
-          {data.projects.filter(proj => proj.name).map((proj, idx) => (
-            <div key={idx} className="section-item-preview">
-              <div className="item-title-preview">
-                {proj.name} {proj.technologies && `| ${proj.technologies}`} {proj.link && `| ${proj.link}`}
+          {data.projects
+            .filter((proj) => proj.name)
+            .map((proj, idx) => (
+              <div key={idx} className="section-item-preview">
+                <div className="item-title-preview">
+                  {proj.name}{' '}
+                  {proj.technologies && `| ${proj.technologies}`}{' '}
+                  {proj.link && `| ${proj.link}`}
+                </div>
+                {proj.description.some((d) => d.trim()) && (
+                  <ul className="bullet-list-preview">
+                    {proj.description
+                      .filter((d) => d.trim())
+                      .map((desc, didx) => (
+                        <li key={didx}>{desc}</li>
+                      ))}
+                  </ul>
+                )}
               </div>
-              {proj.description.some(d => d.trim()) && (
-                <ul className="bullet-list-preview">
-                  {proj.description.filter(d => d.trim()).map((desc, didx) => (
-                    <li key={didx}>{desc}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+            ))}
         </div>
       )}
 
       {/* Technical Skills */}
-      {(data.skills.technical || data.skills.frameworks || data.skills.tools) && (
+      {(data.skills.technical ||
+        data.skills.frameworks ||
+        data.skills.tools) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview">Technical Skills</h2>
           {data.skills.technical && (
             <div className="skill-line-preview">
-              <span className="skill-category-preview">Languages:</span> {data.skills.technical}
+              <span className="skill-category-preview">Languages:</span>{' '}
+              {data.skills.technical}
             </div>
           )}
           {data.skills.frameworks && (
             <div className="skill-line-preview">
-              <span className="skill-category-preview">Frameworks:</span> {data.skills.frameworks}
+              <span className="skill-category-preview">Frameworks:</span>{' '}
+              {data.skills.frameworks}
             </div>
           )}
           {data.skills.tools && (
             <div className="skill-line-preview">
-              <span className="skill-category-preview">Tools:</span> {data.skills.tools}
+              <span className="skill-category-preview">Tools:</span>{' '}
+              {data.skills.tools}
             </div>
           )}
         </div>
       )}
 
       {/* Certifications */}
-      {data.certifications.some(cert => cert.name) && (
+      {data.certifications.some((cert) => cert.name) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview">Certifications</h2>
-          {data.certifications.filter(cert => cert.name).map((cert, idx) => (
-            <div key={idx} className="cert-item-preview">
-              <span className="cert-name-preview">{cert.name}</span>
-              {cert.issuer && ` | ${cert.issuer}`}
-              {cert.date && ` | ${formatDate(cert.date)}`}
-            </div>
-          ))}
+          {data.certifications
+            .filter((cert) => cert.name)
+            .map((cert, idx) => (
+              <div key={idx} className="cert-item-preview">
+                <span className="cert-name-preview">{cert.name}</span>
+                {cert.issuer && ` | ${cert.issuer}`}
+                {cert.date && ` | ${formatDate(cert.date)}`}
+              </div>
+            ))}
         </div>
       )}
 
       {/* Leadership */}
-      {data.leadership.some(item => item.trim()) && (
-        <div className="resume-section-preview">
-          <h2 className="section-title-preview">Leadership / Extracurricular</h2>
-          {data.leadership.filter(item => item.trim()).map((item, idx) => (
-            <div key={idx} className="leadership-item-preview">{item}</div>
-          ))}
-        </div>
-      )}
+      {Array.isArray(data.leadership) &&
+        data.leadership.filter((item) => item && item.trim()).length > 0 && (
+          <div className="resume-section-preview">
+            <h2 className="section-title-preview">
+              Leadership / Extracurricular
+            </h2>
+
+            {data.leadership
+              .filter((item) => item && item.trim())
+              .map((item, idx) => (
+                <div key={idx} className="leadership-item-preview">
+                  {item}
+                </div>
+              ))}
+          </div>
+        )}
     </div>
   );
 };
 
 // Modern Resume Preview (Matching your resume format)
 const ModernResumePreview = ({ data, formatDate }) => {
-  const displayName = data.firstName || data.lastName 
-    ? `${data.firstName || 'FIRST'} ${data.lastName || 'LAST'}`.toUpperCase()
-    : 'FIRST LAST';
-  
+  const displayName =
+    data.firstName || data.lastName
+      ? `${data.firstName || 'FIRST'} ${data.lastName || 'LAST'}`.toUpperCase()
+      : 'FIRST LAST';
+
   const contactLine1 = [
     data.phone || '+91 1234567890',
-    data.email || 'firstlast@gmail.com'
+    data.email || 'firstlast@gmail.com',
   ].join(' • ');
-  
+
   const contactLine2 = [
     data.linkedin && 'LinkedIn',
-    data.github && 'GitHub'
-  ].filter(Boolean).join(' • ');
+    data.github && 'GitHub',
+  ]
+    .filter(Boolean)
+    .join(' • ');
 
   return (
     <div className="resume-preview modern-template">
@@ -1085,128 +1441,175 @@ const ModernResumePreview = ({ data, formatDate }) => {
       <div className="resume-header-modern">
         <h1 className="resume-name-modern">{displayName}</h1>
         <div className="resume-contact-modern">{contactLine1}</div>
-        {contactLine2 && <div className="resume-contact-modern">{contactLine2}</div>}
+        {contactLine2 && (
+          <div className="resume-contact-modern">{contactLine2}</div>
+        )}
       </div>
 
       {/* Education */}
-      {data.education.some(edu => edu.institution) && (
+      {data.education.some((edu) => edu.institution) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview-modern">Education</h2>
-          {data.education.filter(edu => edu.institution).map((edu, idx) => (
-            <div key={idx} className="section-item-preview-modern">
-              <div className="item-header-flex">
-                <div className="item-title-preview-modern">{edu.institution}</div>
-                {(edu.startDate || edu.endDate) && (
-                  <div className="item-date-preview-modern">
-                    {formatDate(edu.startDate) || '----'} – {formatDate(edu.endDate) || '(Expected)'}
+          {data.education
+            .filter((edu) => edu.institution)
+            .map((edu, idx) => (
+              <div key={idx} className="section-item-preview-modern">
+                <div className="item-header-flex">
+                  <div className="item-title-preview-modern">
+                    {edu.institution}
+                  </div>
+                  {(edu.startDate || edu.endDate) && (
+                    <div className="item-date-preview-modern">
+                      {formatDate(edu.startDate) || '----'} –{' '}
+                      {formatDate(edu.endDate) || '(Expected)'}
+                    </div>
+                  )}
+                </div>
+                {edu.degree && edu.field && (
+                  <div className="item-subtitle-preview-modern">
+                    {edu.degree} in {edu.field}
+                  </div>
+                )}
+                {edu.gpa && (
+                  <div className="item-subtitle-preview-modern">
+                    CGPA: {edu.gpa}
                   </div>
                 )}
               </div>
-              {edu.degree && edu.field && (
-                <div className="item-subtitle-preview-modern">
-                  {edu.degree} in {edu.field}
-                </div>
-              )}
-              {edu.gpa && <div className="item-subtitle-preview-modern">CGPA: {edu.gpa}</div>}
-            </div>
-          ))}
+            ))}
         </div>
       )}
 
       {/* Experience */}
-      {data.experience.some(exp => exp.company) && (
+      {data.experience.some((exp) => exp.company) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview-modern">Experience</h2>
-          {data.experience.filter(exp => exp.company).map((exp, idx) => (
-            <div key={idx} className="section-item-preview-modern">
-              <div className="item-header-flex">
-                <div className="item-title-preview-modern">{exp.company}</div>
-                {(exp.startDate || exp.endDate) && (
-                  <div className="item-date-preview-modern">
-                    {formatDate(exp.startDate)} – {exp.endDate ? formatDate(exp.endDate) : 'Present'}
+          {data.experience
+            .filter((exp) => exp.company)
+            .map((exp, idx) => (
+              <div key={idx} className="section-item-preview-modern">
+                <div className="item-header-flex">
+                  <div className="item-title-preview-modern">
+                    {exp.company}
+                  </div>
+                  {(exp.startDate || exp.endDate) && (
+                    <div className="item-date-preview-modern">
+                      {formatDate(exp.startDate)} –{' '}
+                      {exp.endDate ? formatDate(exp.endDate) : 'Present'}
+                    </div>
+                  )}
+                </div>
+                <div className="item-subtitle-preview-modern">
+                  {exp.position || 'Position'}
+                </div>
+                {exp.location && (
+                  <div className="item-location-preview-modern">
+                    {exp.location}
                   </div>
                 )}
+                {exp.responsibilities.some((r) => r.trim()) && (
+                  <ul className="bullet-list-preview-modern">
+                    {exp.responsibilities
+                      .filter((r) => r.trim())
+                      .map((resp, ridx) => (
+                        <li key={ridx}>{resp}</li>
+                      ))}
+                  </ul>
+                )}
               </div>
-              <div className="item-subtitle-preview-modern">{exp.position || 'Position'}</div>
-              {exp.location && <div className="item-location-preview-modern">{exp.location}</div>}
-              {exp.responsibilities.some(r => r.trim()) && (
-                <ul className="bullet-list-preview-modern">
-                  {exp.responsibilities.filter(r => r.trim()).map((resp, ridx) => (
-                    <li key={ridx}>{resp}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+            ))}
         </div>
       )}
 
       {/* Projects */}
-      {data.projects.some(proj => proj.name) && (
+      {data.projects.some((proj) => proj.name) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview-modern">Projects</h2>
-          {data.projects.filter(proj => proj.name).map((proj, idx) => (
-            <div key={idx} className="section-item-preview-modern">
-              <div className="item-title-preview-modern">
-                {proj.name} {proj.technologies && `| ${proj.technologies}`} {proj.link && `| ${proj.link}`}
+          {data.projects
+            .filter((proj) => proj.name)
+            .map((proj, idx) => (
+              <div key={idx} className="section-item-preview-modern">
+                <div className="item-title-preview-modern">
+                  {proj.name}{' '}
+                  {proj.technologies && `| ${proj.technologies}`}{' '}
+                  {proj.link && `| ${proj.link}`}
+                </div>
+                {proj.description.some((d) => d.trim()) && (
+                  <ul className="bullet-list-preview-modern">
+                    {proj.description
+                      .filter((d) => d.trim())
+                      .map((desc, didx) => (
+                        <li key={didx}>{desc}</li>
+                      ))}
+                  </ul>
+                )}
               </div>
-              {proj.description.some(d => d.trim()) && (
-                <ul className="bullet-list-preview-modern">
-                  {proj.description.filter(d => d.trim()).map((desc, didx) => (
-                    <li key={didx}>{desc}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
+            ))}
         </div>
       )}
 
       {/* Technical Skills */}
-      {(data.skills.technical || data.skills.frameworks || data.skills.tools) && (
+      {(data.skills.technical ||
+        data.skills.frameworks ||
+        data.skills.tools) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview-modern">Technical Skills</h2>
           {data.skills.technical && (
             <div className="skill-line-preview-modern">
-              <span className="skill-category-preview-modern">Languages:</span> {data.skills.technical}
+              <span className="skill-category-preview-modern">Languages:</span>{' '}
+              {data.skills.technical}
             </div>
           )}
           {data.skills.tools && (
             <div className="skill-line-preview-modern">
-              <span className="skill-category-preview-modern">Tools:</span> {data.skills.tools}
+              <span className="skill-category-preview-modern">Tools:</span>{' '}
+              {data.skills.tools}
             </div>
           )}
           {data.skills.frameworks && (
             <div className="skill-line-preview-modern">
-              <span className="skill-category-preview-modern">Frameworks:</span> {data.skills.frameworks}
+              <span className="skill-category-preview-modern">
+                Frameworks:
+              </span>{' '}
+              {data.skills.frameworks}
             </div>
           )}
         </div>
       )}
 
       {/* Certifications */}
-      {data.certifications.some(cert => cert.name) && (
+      {data.certifications.some((cert) => cert.name) && (
         <div className="resume-section-preview">
           <h2 className="section-title-preview-modern">Certifications</h2>
-          {data.certifications.filter(cert => cert.name).map((cert, idx) => (
-            <div key={idx} className="cert-item-preview">
-              <span className="cert-name-preview">{cert.name}</span>
-              {cert.issuer && ` | ${cert.issuer}`}
-              {cert.date && ` | ${formatDate(cert.date)}`}
-            </div>
-          ))}
+          {data.certifications
+            .filter((cert) => cert.name)
+            .map((cert, idx) => (
+              <div key={idx} className="cert-item-preview">
+                <span className="cert-name-preview">{cert.name}</span>
+                {cert.issuer && ` | ${cert.issuer}`}
+                {cert.date && ` | ${formatDate(cert.date)}`}
+              </div>
+            ))}
         </div>
       )}
 
       {/* Leadership */}
-      {data.leadership.some(item => item.trim()) && (
-        <div className="resume-section-preview">
-          <h2 className="section-title-preview-modern">Leadership / Extracurricular</h2>
-          {data.leadership.filter(item => item.trim()).map((item, idx) => (
-            <div key={idx} className="leadership-item-preview-modern">{item}</div>
-          ))}
-        </div>
-      )}
+      {Array.isArray(data.leadership) &&
+        data.leadership.filter((item) => item && item.trim()).length > 0 && (
+          <div className="resume-section-preview">
+            <h2 className="section-title-preview">
+              Leadership / Extracurricular
+            </h2>
+
+            {data.leadership
+              .filter((item) => item && item.trim())
+              .map((item, idx) => (
+                <div key={idx} className="leadership-item-preview">
+                  {item}
+                </div>
+              ))}
+          </div>
+        )}
     </div>
   );
 };

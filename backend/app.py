@@ -1,10 +1,10 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 import requests
-from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
 import io
-from flask import Flask, request, jsonify, send_file
+import json
+import re
+import os
 from reportlab.lib.pagesizes import A4, letter
 from reportlab.lib.units import inch
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -12,15 +12,44 @@ from reportlab.lib.enums import TA_LEFT, TA_CENTER
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak
 from reportlab.lib import colors
 from reportlab.pdfgen import canvas
-import io
 from datetime import datetime
+from werkzeug.utils import secure_filename
+import base64
+
 
 app = Flask(__name__)
 CORS(app)  # Allow frontend to call backend
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-API_KEY = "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"  # Get from openrouter.ai
+API_KEY = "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"  # Get from openrouter.ai
 MODEL = "tngtech/deepseek-r1t2-chimera:free"  # Back to original model
+
+# Optional: separate OpenAI key for Whisper transcription (recommended)
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+
+def clean_ai_json_response(text: str):
+    """
+    Clean typical markdown/extra wrappers and try to parse JSON.
+    Returns (parsed_json, raw_cleaned_text).
+    If JSON parsing fails, parsed_json will be None.
+    """
+    if not isinstance(text, str):
+        return None, text
+
+    cleaned = text.strip()
+
+    # Remove common markdown fences like ```json ... ```
+    # Remove leading ```json / ``` / ```JSON
+    cleaned = re.sub(r"^```[a-zA-Z]*\n", "", cleaned)
+    # Remove trailing ```
+    cleaned = re.sub(r"\n```$", "", cleaned)
+
+    try:
+        parsed = json.loads(cleaned)
+        return parsed, cleaned
+    except Exception:
+        return None, cleaned
+
 
 def call_ai(prompt):
     headers = {
@@ -141,7 +170,7 @@ def generate_classic_resume(buffer, data):
     )
     
     # Name
-    name = f"{data.get('firstName', 'FIRST')} {data.get('lastName', 'LAST')}".strip().upper()
+    name = f"{data.get('firstName', '')} {data.get('lastName', '')}".strip().upper()
     story.append(Paragraph(name, name_style))
     
     # Contact Info - Line 1
@@ -157,9 +186,12 @@ def generate_classic_resume(buffer, data):
     # Contact Info - Line 2
     link_parts = []
     if data.get('linkedin'):
-        link_parts.append('LinkedIn')
+        link_parts.append(f'<a href="{data["linkedin"]}">LinkedIn</a>')
     if data.get('github'):
-        link_parts.append('GitHub')
+        link_parts.append(f'<a href="{data["github"]}">GitHub</a>')
+    if data.get('email'):
+        link_parts.append(f'<a href="mailto:{data["email"]}">{data["email"]}</a>')
+
     
     if link_parts:
         story.append(Paragraph(' • '.join(link_parts), contact_style))
@@ -360,24 +392,27 @@ def generate_modern_resume(buffer, data):
     story.append(Paragraph(name, name_style))
     
     # Contact Info - Line 1
-    contact_parts_1 = []
+    contact_parts = []
     if data.get('phone'):
-        contact_parts_1.append(data['phone'])
+        contact_parts.append(data['phone'])
     if data.get('email'):
-        contact_parts_1.append(data['email'])
+        contact_parts.append(data['email'])
     
-    if contact_parts_1:
-        story.append(Paragraph(' • '.join(contact_parts_1), contact_style))
+    if contact_parts:
+        story.append(Paragraph(' • '.join(contact_parts), contact_style))
     
     # Contact Info - Line 2
-    contact_parts_2 = []
+    link_parts = []
     if data.get('linkedin'):
-        contact_parts_2.append('LinkedIn')
+        link_parts.append(f'<a href="{data["linkedin"]}">LinkedIn</a>')
     if data.get('github'):
-        contact_parts_2.append('GitHub')
+        link_parts.append(f'<a href="{data["github"]}">GitHub</a>')
+    if data.get('email'):
+        link_parts.append(f'<a href="mailto:{data["email"]}">{data["email"]}</a>')
+
     
-    if contact_parts_2:
-        story.append(Paragraph(' • '.join(contact_parts_2), contact_style))
+    if link_parts:
+        story.append(Paragraph(' • '.join(link_parts), contact_style))
     
     story.append(Spacer(1, 0.1*inch))
     
@@ -458,24 +493,29 @@ def generate_modern_resume(buffer, data):
                 story.append(Spacer(1, 0.08*inch))
     
     # Projects
+    # Projects
     if data.get('projects') and any(proj.get('name') for proj in data['projects']):
         story.append(Paragraph('Projects', section_header_style))
         for proj in data['projects']:
             if proj.get('name'):
+
+            # Project name + tech + clickable link
                 project_parts = [f"<b>{proj['name']}</b>"]
                 if proj.get('technologies'):
                     project_parts.append(f"| {proj['technologies']}")
                 if proj.get('link'):
-                    project_parts.append(f"| {proj['link']}")
-                
+                    project_parts.append(f'| <a href="{proj["link"]}">Link</a>')
+
                 story.append(Paragraph(' '.join(project_parts), bold_style))
-                
+
+            # Description bullet points
                 if proj.get('description'):
                     for desc in proj['description']:
                         if desc and desc.strip():
                             story.append(Paragraph(f"• {desc}", body_style))
-                
+
                 story.append(Spacer(1, 0.08*inch))
+
     
     # Technical Skills
     if data.get('skills'):
@@ -522,32 +562,7 @@ def generate_modern_resume(buffer, data):
     doc.build(story)
 
 
-@app.route('/enhance_resume', methods=['POST'])
-def enhance_resume():
-    data = request.json
-    bullets = data.get('bullets', '')
-    
-    # Enhanced prompt for better AI suggestions
-    prompt = f"""You are a professional resume writer and career coach. Analyze and enhance the following resume bullet point(s) to make them more impactful and ATS-friendly.
 
-Guidelines:
-- Use strong action verbs
-- Include quantifiable metrics where possible
-- Highlight achievements and impact, not just responsibilities
-- Keep it concise (1-2 lines per bullet)
-- Use keywords relevant to the role
-- Follow the STAR method (Situation, Task, Action, Result) when applicable
-
-Original text:
-{bullets}
-
-Provide 2-3 enhanced versions with different emphases (metrics-focused, achievement-focused, skill-focused):"""
-    
-    try:
-        enhanced = call_ai(prompt)
-        return jsonify({'enhanced': enhanced})
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 
 @app.route('/match_jd', methods=['POST'])
@@ -658,7 +673,7 @@ def generate_interview_questions():
     data = request.json
     type_ = data['type']
     role = data.get('role', '')
-    count = data.get('count', 1)  # Default to 1 question
+    count = data.get('count', 5)  # Default to 1 question
     
     # Handle different interview types
     if type_ == 'Technical':
@@ -842,6 +857,210 @@ def analyze_interview():
     
     return jsonify({'feedback': feedback})
 
+# GD ROUND
 
+# Add these endpoints to your existing app.py file
+
+@app.route('/generate_gd_topic', methods=['GET'])
+def generate_gd_topic():
+    prompt = """
+Generate exactly 1 group discussion topic that is frequently asked in MNC interviews.
+The difficulty should be easy to medium level.
+
+Topic types:
+1. Versus topics (A vs B format) - e.g., "Remote Work vs Office Work"
+2. Statement topics (for/against format) - e.g., "Social Media Does More Harm Than Good"
+
+Output ONLY a valid JSON object with this exact structure:
+{
+  "topic": "the discussion topic text",
+  "type": "versus" or "statement",
+  "options": ["Option A", "Option B"] (only for versus type, empty array for statement)
+}
+
+Examples:
+- Versus: {"topic": "Android vs iOS: Which is Better for Users?", "type": "versus", "options": ["Android", "iOS"]}
+- Statement: {"topic": "Artificial Intelligence Will Replace Most Jobs in the Next Decade", "type": "statement", "options": []}
+
+Generate a current, relevant topic suitable for freshers and entry-level candidates.
+"""
+    
+    result = call_ai(prompt)
+    
+    # Clean markdown if present
+    result = result.replace('```json', '').replace('```', '').strip()
+    
+    return jsonify({'topic_data': result})
+
+
+@app.route('/generate_agent_response', methods=['POST'])
+def generate_agent_response():
+    data = request.json
+    topic = data.get('topic', '')
+    topic_type = data.get('topic_type', '')
+    agent_stance = data.get('agent_stance', '')
+    conversation_history = data.get('conversation_history', [])
+    agent_personality = data.get('agent_personality', 'balanced')
+    
+    # Build conversation context
+    history_text = "\n".join([
+        f"- {entry['speaker']}: {entry['text']}" 
+        for entry in conversation_history[-6:]  # Last 6 exchanges
+    ])
+    
+    prompt = f"""
+You are participating in a group discussion on the topic: "{topic}"
+
+Your stance: {agent_stance}
+Your personality: {agent_personality}
+
+Recent conversation:
+{history_text if history_text else "Discussion just started"}
+
+Guidelines for your response:
+1. Keep your response between 2-4 sentences (30-60 words)
+2. Be conversational and natural, like a real participant
+3. Make ONE clear point that supports your stance
+4. You can:
+   - Present a new argument
+   - Build on previous points
+   - Counter opposing views (politely)
+   - Provide an example or statistic
+   - Ask a rhetorical question
+5. Use casual interview language (avoid being too formal or academic)
+6. Don't repeat points already made
+7. Be confident but respectful
+
+Personality traits:
+- "aggressive": Be assertive, challenge opposing views, use strong language
+- "balanced": Be moderate, acknowledge both sides, focus on logic
+- "supportive": Agree with similar views, build on others' points
+
+Generate ONLY your speaking response text (no labels, no JSON, just the text).
+"""
+    
+    response = call_ai(prompt)
+    
+    # Clean up response
+    response = response.strip()
+    # Remove any quotes if AI added them
+    if response.startswith('"') and response.endswith('"'):
+        response = response[1:-1]
+    
+    return jsonify({'response': response})
+
+
+@app.route('/text_to_speech', methods=['POST'])
+def text_to_speech():
+    """Convert text to speech audio using browser's built-in TTS"""
+    # This endpoint is not needed - we'll use browser's built-in speechSynthesis API
+    return jsonify({'message': 'Use browser speechSynthesis API'})
+
+
+@app.route('/evaluate_gd_performance', methods=['POST'])
+def evaluate_gd_performance():
+    data = request.json
+    topic = data.get('topic', '')
+    user_contributions = data.get('user_contributions', [])
+    full_transcript = data.get('full_transcript', [])
+    user_stance = data.get('user_stance', '')
+    
+    # Build user's speaking points
+    user_text = "\n".join([f"- {contrib}" for contrib in user_contributions])
+    
+    # Calculate participation count
+    participation_count = len(user_contributions)
+    
+    prompt = f"""
+You are an expert HR interviewer evaluating a candidate's performance in a group discussion.
+
+Topic: "{topic}"
+Candidate's stance: {user_stance}
+Number of times candidate spoke: {participation_count}
+
+Candidate's contributions:
+{user_text}
+
+
+EVALUATION PHILOSOPHY (VERY STRICT):
+1. This is a realistic mock interview, not a confidence booster.
+2. Scores must REFLECT ACTUAL PERFORMANCE, even if the result is low.
+3. Do NOT be generous. If the candidate spoke little or gave weak points, the score MUST be low.
+
+SCORING RUBRIC (MANDATORY):
+- 85–100: Outstanding
+  - Spoke many times with structured, clear, and relevant points.
+  - Showed strong reasoning, examples, and good communication.
+- 70–84: Good
+  - Participated actively with mostly relevant and clear points.
+  - Some structure and examples, but clear scope for improvement.
+- 50–69: Average
+  - Spoke a few times but points were basic, vague, repetitive, or only partly relevant.
+  - Limited depth or poor structure.
+- 30–49: Weak
+  - Spoke very little (1–2 short interventions) OR points were mostly unclear or off-topic.
+
+
+PARTICIPATION CONSTRAINTS (VERY IMPORTANT):
+- If the candidate spoke 1–2 times with short/weak points: overall_score MUST be between 10 and 40.
+- If the candidate spoke 3–4 times with mixed quality: overall_score MUST be between 30 and 70.
+- Only allow scores above 70 if the candidate has:
+  - At least 4 meaningful contributions, AND
+  - At least some structure, examples, or comparative points in their answers.
+
+Your job:
+- Judge ONLY based on the text of their contributions above.
+- If their content is generic, very short, or unclear, punish the score accordingly.
+- Do NOT assume they did well just because they participated.
+
+OUTPUT FORMAT (STRICT JSON):
+
+{{
+  "overall_score": integer between 0 and 100,
+  "performance_label": "Excellent" | "Good" | "Average" | "Needs Improvement",
+  "strengths": [
+    "specific strength 1 (what they did well, even if small)",
+    "specific strength 2",
+    "specific strength 3"
+  ],
+  "areas_to_improve": [
+    "specific, actionable improvement 1",
+    "specific, actionable improvement 2",
+    "specific, actionable improvement 3"
+  ],
+  "detailed_analysis": {{
+    "content_quality": "2–3 sentences analyzing their arguments. Be honest and strict. Explain clearly why the content was strong or weak.",
+    "communication_skills": "2–3 sentences on clarity, structure, tone, and confidence. Mention hesitations, repetitions, or lack of flow if present.",
+    "participation": "2–3 sentences on how often they spoke, timing, and initiative. Comment if they were mostly silent or passive."
+  }},
+  "example_better_answers": [
+    "Example 1: A short but strong 2–3 sentence response they could have given on this topic.",
+    "Example 2: Another 2–3 sentence answer with better structure or different angle.",
+    "Example 3: A 2–3 sentence response showing how to counter an opposing view effectively."
+  ],
+  "key_tips": [
+    "practical tip 1 – very specific and actionable",
+    "practical tip 2 – very specific and actionable",
+    "practical tip 3 – very specific and actionable",
+    "practical tip 4 – very specific and actionable"
+  ]
+}}
+
+LABEL MAPPING:
+- If overall_score ≥ 85: performance_label = "Excellent"
+- If 70 ≤ overall_score < 85: performance_label = "Good"
+- If 50 ≤ overall_score < 70: performance_label = "Average"
+- If overall_score < 50: performance_label = "Needs Improvement"
+
+Return ONLY the JSON object, with no markdown or extra text.
+"""
+
+    
+    feedback = call_ai(prompt)
+    
+    # Clean markdown
+    feedback = feedback.replace('```json', '').replace('```', '').strip()
+    
+    return jsonify({'evaluation': feedback})
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
