@@ -21,11 +21,11 @@ app = Flask(__name__)
 CORS(app)  # Allow frontend to call backend
 
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
-API_KEY = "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"  # Get from openrouter.ai
-MODEL = "tngtech/deepseek-r1t2-chimera:free"  # Back to original model
+API_KEY = "YOU-API-KEY"  # Get from openrouter.ai
+MODEL = "tngtech/deepseek-r1t2-chimera:free" #model
 
-# Optional: separate OpenAI key for Whisper transcription (recommended)
-OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+# Optional: separate OpenAI key for Whisper transcription
+OPENAI_API_KEY = os.environ.get("API_KEY", "")
 
 def clean_ai_json_response(text: str):
     """
